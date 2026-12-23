@@ -272,8 +272,11 @@ def find(heads, w, pre=False):
     return next(((f, heads.index[f]) for f in c if f in heads.index), (n, []))
 
 
-def main() -> None:
-    heads = Headwords(read_table("heads"), {h[:2]: " ".join(h[2]) for h in extract()[0]})
+def main(text: dict[tuple[str, str], str] | None = None) -> None:
+    """`text` has the full text of the entries by (position, spelling), if not the split edition's."""
+    if text is None:
+        text = {h[:2]: " ".join(h[2]) for h in extract()[0]}
+    heads = Headwords(read_table("heads"), text)
     stat = collections.Counter()
     rows = []
     for i, n, role, t in read_table("segments"):

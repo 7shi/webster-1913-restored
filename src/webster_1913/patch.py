@@ -69,6 +69,12 @@ def read_data(path: Path) -> list[list[str]]:
         return [line.rstrip("\n").split("\t") for line in f][1:]
 
 
+def read_verdict(verdict: str) -> set[tuple[str, str]]:
+    """Return (spelling, text) of the etymologies with a verdict in work/analysis/split-only.tsv."""
+    text = {r[0]: r[2] for r in read_table("repaired")}
+    return {(r[0].rsplit("#", 1)[0], text[r[0]]) for r in read_data(SPLIT_ONLY) if r[1] == verdict}
+
+
 def locate(lines: list[str], at: int, text: str) -> tuple[Point, Point]:
     """Find a text near a line, whatever its line breaks. It must start in the next 12 lines."""
     block = "\n".join(lines[at - 1 : at + 30])

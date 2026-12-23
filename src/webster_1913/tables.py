@@ -1,12 +1,17 @@
-"""Reading and writing the TSV files."""
+"""Reading and writing the TSV files.
+
+The steps work in work/tables/. `use` sends them to another directory, for the tables of the patched text.
+"""
 
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from webster_1913.sources import ROOT
 
 TABLES = ROOT / "work" / "tables"
+_directory = TABLES
 
 HEADERS = {
     "base": (
@@ -19,6 +24,7 @@ HEADERS = {
         "single_etymology",
     ),
     "etym": ("id", "etymology"),
+    "etymologies": ("id", "line", "kind", "etymology"),
     "diffs": ("id", "item", "kind", "split_span", "single_span", "split_text", "single_text"),
     "changes": ("id", "item", "kind", "source", "rule", "split_text", "single_text", "result"),
     "review": (
@@ -54,8 +60,19 @@ HEADERS = {
 }
 
 
+@contextmanager
+def use(directory: Path) -> Iterator[None]:
+    """Read and write the tables in another directory."""
+    global _directory
+    before, _directory = _directory, directory
+    try:
+        yield
+    finally:
+        _directory = before
+
+
 def table_path(name: str) -> Path:
-    return TABLES / f"{name}.tsv"
+    return _directory / f"{name}.tsv"
 
 
 def read_table(name: str) -> list[list[str]]:

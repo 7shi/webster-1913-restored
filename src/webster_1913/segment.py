@@ -110,10 +110,11 @@ def segment(x):
     return out
 
 
-def main() -> None:
+def main(texts: list[tuple[str, str]] | None = None) -> None:
+    """Cut the given etymologies [(ID, etymology)], or those of etym.tsv."""
     count = collections.Counter()
     rows = []
-    for eid, x in read_table("etym"):
+    for eid, x in texts or read_table("etym"):
         for n, (r, t) in enumerate(segment(hide(x)), 1):
             count[r] += 1
             rows.append((eid, str(n), r, show(t)))

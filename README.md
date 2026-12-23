@@ -48,6 +48,7 @@ uv run webster-1913 greek    # greek.tsv, repaired.tsv
 uv run webster-1913 ranges   # ranges.tsv
 uv run webster-1913 patch    # patches/editions.patch, patches/editions.tsv
 uv run webster-1913 queue    # queue.tsv
+uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
 ```
 
 | File | Content |
@@ -79,7 +80,8 @@ uv run webster-1913 apply sources/pg29765.txt pg29765-patched.txt
 ```
 
 The command refuses a file whose body is not the one that the patch was made for, or that has been
-patched already. Letters that neither edition has are still written `&?;`.
+patched already. Letters that neither edition has are still written `&?;`. `ask` puts these places to
+an open model with [llm7shi](https://github.com/7shi/llm7shi); see `src/webster_1913/ask.py`.
 
 A position such as `66635952` is the ebook (`666`) followed by the line (`35952`), counted from the
 line after the `*** START` marker. The columns and values are described at the top of each module in

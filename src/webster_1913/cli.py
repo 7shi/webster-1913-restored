@@ -5,6 +5,7 @@ import sys
 
 from webster_1913 import (
     align,
+    ask,
     combine,
     greek,
     langs,
@@ -15,6 +16,7 @@ from webster_1913 import (
     ranges,
     segment,
     sources,
+    tsv,
 )
 
 # The steps of the extraction. Each reads the output of the ones before it.
@@ -31,6 +33,7 @@ STEPS = {
     "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
     "patch": (patch.main, "write the patch for #29765 and its evidence: patches/"),
     "queue": (queue.main, "list the places that still have to be read: queue.tsv"),
+    "tsv": (tsv.main, "extract the tables from the patched #29765: work/tsv/"),
     "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
 }
 
@@ -45,8 +48,13 @@ def main() -> None:
     command = commands.add_parser("apply", help="write a patched copy of #29765")
     command.add_argument("source", help="the text as downloaded, such as sources/pg29765.txt")
     command.add_argument("target", help="the file to write; it must not exist")
+    command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
+    ask.add_arguments(command)
     args = parser.parse_args()
 
+    if args.command == "ask":
+        ask.work(args)
+        return
     if args.command == "apply":
         patch.apply(args.source, args.target)
         return

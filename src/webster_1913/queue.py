@@ -2,7 +2,8 @@
 
 Writes queue.tsv, one row for each place. Nothing is corrected here. The kinds:
 
-- hole: `&?;` in the text, mostly Greek that neither edition has
+- hole: a word with `&?;` in it, mostly Greek that neither edition has. `&?;` alone is a whole word,
+  a run of them has one for each letter, and inside a word (h&?;tu) it is a letter
 - scan: the editions differ and neither could be chosen (review.tsv)
 - greek: a Greek word that is probably misprinted; it was converted as it is written
 - weak: decided by a rule whose results were not all read (vowel-lost-weak and cut-hole)
@@ -25,11 +26,13 @@ import sys
 from webster_1913 import greek
 from webster_1913.segment import LANGS
 from webster_1913.tables import read_table, write_table
-from webster_1913.text import HOLE_MARK
 
 WEAK = {"vowel-lost-weak", "cut-hole"}
 # not followed by a period, which would make it an abbreviation
 BARE = re.compile(rf"(?:{LANGS}) ([b-df-hj-np-tv-xzþð]{{2,}})(?![\w.'`^&-])")
+
+
+HOLED = re.compile(r"[^\W\d_]*(?:&\?;[^\W\d_]*)+")
 
 
 def mark(text: str, start: int, end: int) -> str:
@@ -38,7 +41,7 @@ def mark(text: str, start: int, end: int) -> str:
 
 def places(text: str) -> list[tuple[str, int, int]]:
     """Return the holes and the words without a vowel as (kind, start, end)."""
-    holes = [("hole", *m.span()) for m in re.finditer(re.escape(HOLE_MARK), text)]
+    holes = [("hole", *m.span()) for m in HOLED.finditer(text)]
     # w is a vowel in Welsh (cwm)
     bare = [m for m in BARE.finditer(text) if not (m[0].startswith("W.") and "w" in m[1])]
     return holes + [("vowel", *m.span(1)) for m in bare]

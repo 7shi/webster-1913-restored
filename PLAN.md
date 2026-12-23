@@ -23,8 +23,8 @@ Webster gives.
 | 0. Project skeleton, `fetch` and `verify` | done |
 | 1. Port the extraction scripts | done |
 | 2. Combine the two editions, first patch | done |
-| 3. TSV from the patched text | **next** |
-| 4. Fill in the Greek, second patch | not started |
+| 3. TSV from the patched text | done |
+| 4. Fill in the Greek, second patch | **next**: the script is ready, the maintainer runs it |
 | 5. Release | not started |
 
 `git log` and `git status` show what has been committed.
@@ -34,7 +34,7 @@ Webster gives.
 - Write everything in this repository in English: code, comments, documents, column names, and
   commit messages. Reply to the maintainer in Japanese.
 - Commit only when the maintainer asks. Never push or publish without being asked.
-- Python standard library only. Run things with `uv run`.
+- Run things with `uv run`.
 - **Organize first, process later.** Keep Webster's text verbatim and make every derived row
   traceable to its source line. Do not rush to extract words.
 - **This is not proofreading.** Restore what the printed book says. Do not drop or correct an
@@ -74,6 +74,10 @@ Webster gives.
 | `src/webster_1913/queue.py` | yes | The places that still have to be read, for phase 4 |
 | `work/analysis/split-only.tsv` | no | Verdict on each etymology found only in the split edition (step 4) |
 | `work/analysis/extra-places.tsv` | no | Places of #29765 that the extraction does not reach, with old and new text |
+| `src/webster_1913/tsv.py` | yes | Phase 3: the tables of the patched text |
+| `src/webster_1913/ask.py` | yes | Phase 4: questions to an open model |
+| `work/tsv/` | no | Output of `tsv` |
+| `work/answers/` | no | Answers of the models, one directory for each model and setting (`ask -o`) |
 | `patches/` | no | The patch and its evidence, written by `patch` |
 | `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
 | `work/tables/` | no | Output of the steps |
@@ -320,7 +324,7 @@ repaired are in `extra-places.tsv`. That file also protects places that the gene
 in *foe* and *pyroxyle* the bracket was closed too early, and in *frampel* and *shackle* the etymology is
 the second bracket.
 
-Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 13,621 places
+Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 13,625 places
 are changed, and the body grows from 973,878 to 978,714 lines, because lines are broken at 71
 characters as before. `apply` writes a patched copy. Checked:
 
@@ -359,12 +363,31 @@ Found on the way:
 
 Unresolved places keep `&?;`, so that the first patch contains only what the two editions support.
 
-### Phase 3: TSV from the patched text (next)
+### Phase 3: TSV from the patched text (done)
 
-`work/analysis/split-only.tsv` marks notes that must not count as etymologies.
+`tsv` applies the patch in memory and extracts everything from the result, so that the patch and the
+tables cannot disagree: `heads`, `etymologies`, `segments`, `links` and `langs` in `work/tsv/`. Two data
+files only point at places: `work/analysis/split-only.tsv` names notes that are not etymologies, and etymologies
+that stand in #29765 without `Etym:`. The kinds of `etymologies.tsv` are entry, sense, phrase and note
+(see `tsv.py`). The IDs are numbered anew and do not match those of `work/tables/`.
 
-Extract from the patched #29765, not from the merged tables, so that the patch and the TSV cannot
-disagree. Compare with phase 1 and explain every difference.
+`tests/compare_patched.py` looks up each of the 55,172 etymologies of phase 1, as repaired:
+
+| Result | Count |
+| :--- | ---: |
+| found with the same text, or with other spaces | 54,834 |
+| not in #29765 (absent in `split-only.tsv`) | 221 |
+| notes that are not extracted | 83 |
+| the entry has another ID, or the text of its counterpart (paired) | 23 |
+| listed by the script | 11 |
+
+The 11: in 6 of them #29765 has fuller words than the split edition (*guicowar*, *sear*); 4 stand in a phrase
+or headword paragraph without `Etym:` (*congé d'élire*, *tabes dorsalis*, *jet d'eau*, *very's*); one is
+only a root number (*skayles*).
+
+113,521 headwords are extracted, against 116,423 in phase 1, which added those of the split edition.
+In `langs.tsv` the numbers of etymologies hardly change: L 18,494 to 18,545, Gr 8,546 to 8,519, G 2,648 to
+2,646. The Greek form is still missing in 10,550 rows; that is phase 4.
 
 ### Phase 4: fill in the Greek, second patch
 
@@ -374,7 +397,7 @@ includes the weak rules of phase 2. The input is `work/tables/queue.tsv`, writte
 
 | Kind | Places | Meaning |
 | :--- | ---: | :--- |
-| hole | 16,960 | `&?;` in the text |
+| hole | 14,931 | a word with `&?;` in it, or a missing word |
 | weak | 857 | decided by `vowel-lost-weak` or `cut-hole`, not all read |
 | greek | 110 | Greek that is probably misprinted |
 | vowel | 73 | no vowel in the word after a language label |
@@ -384,6 +407,27 @@ The first patch contains the weak ones as the rules decided them.
 
 Keep this as a separate patch, with the evidence recorded for each word (model, or scan), because
 it is less certain than the first.
+
+The script is `ask`; it uses `llm7shi`, and the model is named with a vendor prefix (`ollama:NAME`,
+`llama.cpp:NAME`, `openai:NAME@URL`). First `ask measure` for each model, then `ask run` with the best
+one, or with two to compare them:
+
+```sh
+uv run webster-1913 ask measure -m MODEL
+uv run webster-1913 ask run -m MODEL
+```
+
+`measure` hides Greek words, special letters and vowels in 300 etymologies that are intact, and reports
+how many come back. An interrupted run goes on where it stopped, `--max-tokens` limits the tokens of a
+run, `-o` sets the directory of the answers, and `--dry-run` shows the questions. The answers are only
+checked for their form there.
+
+The answers of the models stay in `work/` and are not committed. Only the final result is: the outputs
+compared and put in order, one row for each adopted answer with its model, in a file under `data/`.
+**Next:** when the answers exist, compare them, decide with the maintainer which ones to adopt, write that
+file, and make the second patch from it.
+
+Rules agreed for this:
 
 - Ask a local model to fill only the `&?;` holes. Give it the headword, the etymology verbatim, and
   the gloss after each hole. It must not rewrite anything else.

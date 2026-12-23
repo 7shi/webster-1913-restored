@@ -41,14 +41,14 @@ WANT = {
     "G": "G",
 }
 MARKED = re.compile(
-    r"[\"`^~]|(?<=[a-z])'(?=[a-z])|(?<![\w])'[a-z]"
-)  # breathings and accents of the transliteration
+    r"[\"`^~\u0370-\u03ff\u1f00-\u1fff]|(?<=[a-z])'(?=[a-z])|(?<![\w])'[a-z]"
+)  # breathings and accents of the transliteration, or Greek letters
 TAIL = re.compile(
     r"(?:[,\s(]|\b(?:and|or|from|of|to|both|all|also|prob|probably|perh|perhaps|akin|through|orig|whence)\b\.?|\b(?:fr|cf)\.|\+)+$",
     re.I,
 )
 SPLIT = re.compile(
-    r"(;|:|\+|(?<=[a-zà-ÿ)`'^]{2})(?<!\bpr)(?<!\bpl)(?<!\bsc)(?<!\bfem)(?<!\bdim)(?<!\bgen)(?<!\bneut)(?<!\bprob)(?<!\bperh)(?<!\bequiv)(?<!\bcompar)(?<!\bsuperl)\.(?= +[A-Z]| *$)|,? ?\(?\b(?:fr|cf)\. |,? from (?=[a-z])|,? akin to )"
+    r"(;|:|\+|(?<=[a-zà-ÿ)`'^\u0370-\u03ff\u1f00-\u1fff]{2})(?<!\bpr)(?<!\bpl)(?<!\bsc)(?<!\bfem)(?<!\bdim)(?<!\bgen)(?<!\bneut)(?<!\bprob)(?<!\bperh)(?<!\bequiv)(?<!\bcompar)(?<!\bsuperl)\.(?= +[A-Z]| *$)|,? ?\(?\b(?:fr|cf)\. |,? from (?=[a-z])|,? akin to )"
 )
 
 
