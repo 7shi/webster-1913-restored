@@ -1,0 +1,393 @@
+# Plan
+
+This file is meant to be enough to start work with no other context. Read it to the end before
+changing anything. Keep it up to date: when a phase is finished or a decision is made, edit the
+relevant section here.
+
+## 1. Goal
+
+1. Repair the etymologies of Gutenberg #29765 (the single-file edition of Webster 1913) by
+   combining it with the split edition (#660 to #670), and publish the result as **patches**.
+2. Extract **TSV files** from the patched text: headwords, etymologies, their segments, their
+   cross-references, and the Latin, Greek and German words in them.
+3. The EJDict project (an English-Japanese dictionary, a separate repository) then imports a
+   pinned version of the TSV files. The import itself is **not** part of this project.
+
+What EJDict needs in the end is the Latin (`L.`), Greek (`Gr.`) and German (`G.`) words that
+Webster gives.
+
+## 2. Status
+
+| Phase | State |
+| :--- | :--- |
+| 0. Project skeleton, `fetch` and `verify` | done |
+| 1. Port the extraction scripts | done |
+| 2. Combine the two editions, first patch | **in progress** |
+| 3. TSV from the patched text | not started |
+| 4. Fill in the Greek, second patch | not started |
+| 5. Release | not started |
+
+Nothing has been committed yet unless `git log` says otherwise.
+
+## 3. Working rules
+
+- Write everything in this repository in English: code, comments, documents, column names, and
+  commit messages. Reply to the maintainer in Japanese.
+- Commit only when the maintainer asks. Never push or publish without being asked.
+- Python standard library only. Run things with `uv run`.
+- **Organize first, process later.** Keep Webster's text verbatim and make every derived row
+  traceable to its source line. Do not rush to extract words.
+- **This is not proofreading.** Restore what the printed book says. Do not drop or correct an
+  etymology because modern scholarship disagrees with it.
+- **Leave references as references.** Do not follow `See Bench` or an English component such as
+  `Titanium + -ferous` in order to supply a language that the entry itself does not give.
+- When candidates remain ambiguous, record all of them. Do not pick one silently.
+- Do not restrict the data to words that are in EJDict.
+- Licensing of filled-in text:
+  - Do not adopt strings composed by Claude. Claude may judge, select, and write code.
+  - Exception, agreed with the maintainer: strings that Claude transcribes from a page image
+    may be adopted, because copying the printed book is not creative.
+  - Answers from local models may be adopted if the model's license allows it.
+- The maintainer runs all local LLM jobs. Do not call a local LLM; prepare the script, check it
+  with a dry run, and hand over the command. Never set the temperature to 0 (it causes loops);
+  use the server default together with a token limit.
+- Do not put host names, IP addresses or personal data in the repository.
+- Report counts exactly, and say which checks were run and which were only sampled.
+
+## 4. Layout
+
+| Path | In git | Content |
+| :--- | :--- | :--- |
+| `src/webster_1913/sources.py` | yes | Source texts: URLs, pinned hashes, fetch, verify |
+| `src/webster_1913/cli.py` | yes | Command line entry point |
+| `src/webster_1913/text.py`, `tables.py` | yes | Shared helpers: loading and paragraphs, TSV files |
+| `src/webster_1913/split.py`, `single.py` | yes | Extraction from each edition |
+| `src/webster_1913/merge.py`, `segment.py`, `links.py`, `langs.py` | yes | The steps, one subcommand each |
+| `src/webster_1913/align.py`, `combine.py` | yes | Phase 2, steps 1 and 2: differences word by word, and the rules |
+| `tests/` | yes | Unit tests, and `compare_baseline.py` for the regression check |
+| `src/webster_1913/greek.py` | yes | The Greek transliteration: conversion and check (section 6) |
+| `sources/pg*.txt` | no | The 12 source texts |
+| `work/analysis/decisions.tsv` | no | Decisions made by reading, applied by `combine` |
+| `src/webster_1913/ranges.py` | yes | Phase 2, step 3: the place of each etymology in #29765 |
+| `work/analysis/single-ranges.tsv` | no | The 42 corrected ranges of section 5, with lines of the body |
+| `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
+| `work/tables/` | no | Output of the steps |
+| `work/reference/scripts/` | no | Working scripts from EJDict, ported in phase 1 |
+| `work/reference/baseline/` | no | Output of those scripts, for regression checks |
+| `work/reference/webster-ranges.tsv` | no | 42 etymology ranges of #29765 decided by reading (section 5) |
+
+`work/reference/` exists only on the maintainer's machine. Its origin is the EJDict repository,
+branch `feat/etymology`, commit `9563b8b`, directory `tools/text-fixes/`; `webster-ranges.tsv`
+is from commit `e2f65cc`. The branch is local, so if the directory is missing, ask the maintainer.
+
+The reference scripts are commented in Japanese. They form a pipeline, run in this order (the
+subcommands have the same names without `webster_`):
+
+| Script | Reads | Writes |
+| :--- | :--- | :--- |
+| `webster_merge.py` | both editions | `base.tsv`, `etym.tsv`, `heads.tsv` |
+| `webster_segment.py` | `etym.tsv` | `segments.tsv` |
+| `webster_links.py` | `heads.tsv`, `segments.tsv`, split edition | `links.tsv` |
+| `webster_langs.py` | `heads.tsv`, `segments.tsv` | `langs.tsv` |
+
+`webster_extract.py` (split edition, now `split.py`), `webster_29765.py` (single file, now
+`single.py`) and `webster_common.py` (now `text.py` and `tables.py`) are modules. `common.py` is from EJDict; only its `WORK` path is used.
+
+## 5. The source texts
+
+### Pinning
+
+Gutenberg regenerates headers, so files differ between downloads while the text does not: two
+copies of #29765 were found with different sizes and identical bodies. Hash and patch only the
+**body**, the lines between the `*** START` and `*** END` markers. `sources.py` does this.
+
+The baseline and `webster-ranges.tsv` use line numbers of the whole file; the package uses lines of
+the body, where the line after the `*** START` marker is 1. To convert to a line of the body, subtract the
+line number of the `*** START` marker: 26 for #663 and #665 to #668, 27 for #29765, and 30 for
+the others.
+
+### Single file, #29765
+
+- An etymology is normally `Etym: [...]` after the headword. Lines are wrapped, with CRLF endings.
+- Exceptions:
+  - 4,849 have no closing bracket, usually where Greek was lost: `[NL., fr. Gr. (Bot.)`
+  - 1,900 have no `Etym:`, only `[...]`, which looks the same as notes such as `[Obs.]`
+  - 340 follow a sense number: `2. Etym: [...]`
+  - some run over a paragraph break, with a spurious `Defn:` in the middle (*grove*, *ipomoea*)
+  - some have two brackets, the first being a note on spelling or inflection (*mere*, *divine*)
+- The end of an unclosed etymology is guessed from field labels such as `(Bot.)` and from the
+  start of the definition. All such cases were read; the guess was wrong in the 42 cases listed in
+  `webster-ranges.tsv` (columns: first line of the paragraph, spelling, etymology, or `-` if there
+  is none). The reference scripts no longer use this table, because it does not affect their
+  output, but **the patch needs it** to know which text to replace.
+- **The word after `Gr.` is often not Greek.** The Greek and the text around it are gone, and what
+  follows closes up: `Gr. polygraphe.` (French), `Gr. loving + truth.` (glosses), `Gr. laghu
+  light` in *light* (Sanskrit).
+
+### Split edition, #660 to #670
+
+- Typed by MICRA, Inc. The header says that MICRA makes no proprietary claims on it, and that it
+  may be considered public domain if the printed 1913 edition is.
+- One paragraph per entry; the etymology is in `[...]` after the headword, pronunciation and part
+  of speech. Brackets are almost always closed. New words of the supplement are in #670.
+- `&?;` marks characters that were not typed: mostly Greek, sometimes others. It stands for a
+  whole word or for a single letter (`&?;&?;&?;`). It contains a semicolon, so replace it with a
+  placeholder before splitting on `;`.
+- Greek that was typed is transliterated: see section 6.
+- Vowels with a macron or breve are often **missing without a mark**: `ms` for *mūs*, `gelc` for
+  *gelīc*. #29765 usually has the plain vowel (`mus`, `gelic`), or lacks it too.
+- Three files are garbled throughout, as Windows-1252 bytes read in another encoding: cp852 in
+  #661, Mac Roman in #663 and #666. `fix()` in `split.py` reverses this.
+- Other noise: `||` at the start of wrapped lines, page marks such as `<! p. 2 !>` inside a
+  paragraph, and `+ - oid` for `+ -oid` at line breaks.
+
+### Known results
+
+Numbers of the baseline, for regression checks:
+
+| File | Rows |
+| :--- | ---: |
+| `base.tsv`, `etym.tsv` | 55,172 (55,008 from the split edition, 164 only in #29765) |
+| `heads.tsv` | 116,423 |
+| `segments.tsv` | 90,567 |
+| `links.tsv` | 41,692 |
+| `langs.tsv` | 51,464 |
+
+Comparison of the two editions, by etymology:
+
+| Comparison | Rows |
+| :--- | ---: |
+| identical | 39,686 |
+| only symbols or spaces differ | 3,071 |
+| nearly identical | 3,002 |
+| Greek, or its mark, in the split edition | 8,195 |
+| very different | 573 |
+| only in the split edition | 481 |
+| only in #29765 | 164 |
+
+Greek in the origin and composition segments: 1,890 entries are complete, 1,253 are partly
+missing, and 5,409 are entirely missing.
+
+## 6. Greek transliteration
+
+Examples from the split edition: ``poly`s`` is πολύς, ``xanqo`s`` is ξανθός, ``sklhro`s`` is
+σκληρός, `a"i^ma` is αἷμα, `"rei^n` is ῥεῖν, ``'odoy`s`` is ὀδούς, ``lagw`s`` is λαγώς.
+
+- The accent follows its vowel: `` ` `` is acute, `^` is circumflex.
+- The breathing precedes the vowel, and in a diphthong stands before the second one: `'` is
+  smooth, `"` is rough.
+- `q` is θ, `x` is ξ, `h` is η, `w` is ω, `y` is υ, `f` is φ, `ch` is χ. Final `s` is ς.
+
+- A comma after a vowel is iota subscript (``'w,o`n`` is ᾠόν), and a colon is diaeresis
+  (``'archai:ko`s`` is ἀρχαϊκός). A grave accent does not occur. Capitals are `CH` and `PS`.
+- `th` before a vowel is a slip for `q` (``thermo`s`` is θερμός). 16 words have it.
+
+The notation was inferred from examples and then checked: `greek` lists the 2,103 distinct words (5,261
+occurrences) in `greek.tsv`, with what cannot be right in a Greek word. Of these, 1,990 have no problem,
+16 only have `th`, and 97 are in doubt: 52 by the check, and 45 that Claude noticed when reading all
+the words that had passed (`work/analysis/greek-suspects.tsv`). The latter are only those that were noticed.
+Many of the 52 are not misprints, but words without an accent of their own, or remains of a quotation.
+Doubtful words are not corrected without the page image.
+
+## 7. Phases
+
+### Phase 1: port the scripts (done)
+
+The reference scripts are now the subcommands `merge`, `segment`, `links` and `langs`, which write to
+`work/tables/`. The port was first run with the line numbers of the whole file, and all six files were
+identical to the baseline after mapping the names. Only then were the positions switched to lines of
+the body; with the baseline positions converted, there are still no differences. Since then, one
+difference is intended: 21 etymologies that follow a note on inflection or usage in a second bracket
+(`who`, `little`) are now read from there. `compare_baseline.py` names and leaves them out.
+
+After any change to these modules, run the four commands in order (about one minute), and then:
+
+- `uv run python tests/compare_baseline.py`: compares with the baseline. The mapping from the
+  Japanese names to the English ones is in this script. Once the output is meant to differ, explain
+  every difference.
+- `uv run python -m unittest discover -s tests`: the awkward cases of section 5, and checks of the
+  generated tables.
+
+Names: the columns are in `HEADERS` in `tables.py`, and the values are described in the docstring of
+the module that writes them. In `links.tsv`, the ordinal of a reference is written `ordinal 2`, and
+the parts of the qualifier are joined by `; `.
+
+`match()` in `merge.py` breaks ties between equally similar etymologies by comparing line numbers as
+text, as the reference script did. Switching to body lines did not change any pairing, but keep this
+in mind if positions change again.
+
+Meaning of the segments, agreed with the maintainer:
+
+- An etymology is cut into segments, never inside parentheses or quotes; joined together they give
+  back the original text exactly.
+- *composition* is a clause with `+`. If the origin and the `+` are in one clause, the whole clause
+  is *composition*.
+- An etymology that begins with `Cf.` is *comparison*, even if an origin is mentioned inside it.
+- Remarks in the middle of *cognate* and *comparison* segments are not split off.
+- Latin and Greek words are taken only from *origin* and *composition*; German ones from any role.
+- *inherited* means that there is no language label and the previous one was assumed to continue
+  (`L. contemnere; con- + temnere`). It is a guess, so keep it distinct from *explicit*.
+
+### Phase 2: combine the editions, first patch
+
+Take what the editions agree on as it is, and combine the rest **word by word**, not entry by
+entry: in one etymology the Greek may be better in one edition and the Old English in the other.
+
+| Difference | Take |
+| :--- | :--- |
+| Greek and the text around it missing from #29765 | the split edition |
+| Vowel missing from the split edition (`ms` against `mus`) | #29765 |
+| Special letters (`edh` or `th\'d6` against `ð`, `Þ`) | the edition with the real letter |
+| Misprints (`beaf` against `beef`) | a rule if one is safe, otherwise a list for review |
+| Missing or doubtful in both | keep the mark; check against the scan |
+
+Steps:
+
+1. Align the words of each pair in `base.tsv`, and count the kinds of difference before writing
+   any rule. Review samples of each kind with the maintainer.
+2. Record for every changed word which edition, or which rule, it came from.
+3. Find the exact range of each etymology in the body of #29765. The baseline gives no line for
+   matched entries; `extract()` in `single.py` returns the IDs found at each paragraph.
+   Identical etymologies of one spelling share an ID, so one ID can mean several places.
+4. Decide with the maintainer what to do with etymologies that only the split edition has.
+5. Write the patch, and a small `apply` command that verifies the body hash first. The patch must
+   keep the header, CRLF endings and unrelated lines intact, and must touch etymologies only.
+6. Check that applying it gives the expected body, and that applying it twice is refused.
+
+Step 1 is done: `align` writes `work/tables/diffs.tsv`, with 19,108 differences in 14,498 of the 54,527
+pairs. The kinds are defined in the docstring of `align.py`.
+
+Step 2 is done as far as rules go: `combine` writes `changes.tsv` (the decision for each difference,
+with its source and rule), `review.tsv` and `combined.tsv`. The maintainer agreed to these rules:
+
+- the split edition: Greek, `&?;`, words broken off in #29765, ð and þ, unconverted codes
+- #29765: words in which the split edition lacks only vowels
+- root numbers are written `√269`, as printed
+- where a letter must be missing from both editions without a mark, put `&?;` there (`lj&?;ga`), with
+  the source `inferred`
+
+What the rules left open was decided in `work/analysis/decisions.tsv` (1,964 rows: 5 stand for a whole
+etymology). Claude read the differences in context and decided them with a default for each kind of
+difference and exceptions where the context showed otherwise. Each row has a reason, often only that of
+its kind. There was no second reading. Only texts of the two editions were chosen, or `&?;`
+inserted. For 145 of them neither edition was right as it stands, or a letter had to be decoded; the
+maintainer approved Claude's proposals (`mrsta` is written `mṛta`).
+
+| Source | Differences |
+| :--- | ---: |
+| split | 15,321 |
+| single | 2,779 |
+| inferred | 657 |
+| both (letters of both editions in one word) | 322 |
+| **open** | **29** in 27 pairs |
+
+The open ones keep the text of #29765 until the page images have been read (`review.tsv`, source `scan`
+in the decisions).
+
+The Greek is converted: `greek` writes `repaired.tsv`, all 55,172 etymologies with Greek letters.
+Doubtful words (section 6) are converted as they are written, and named in a column of that file (101
+etymologies). A word stays transliterated if a character or the place of a mark is not in the
+notation (``bak`tron``, ``mo^ros``). The untypical entities `&ocit;`, `&amc;` and `&onac;` stay too.
+
+Step 3 is done: `ranges` writes `ranges.tsv`, with 54,734 places of 54,694 etymologies. Each place was
+checked to give the text that the comparison used, except where `work/analysis/single-ranges.tsv` corrects it,
+and no two places overlap. 4,844 places have no closing bracket, so the patch has to add one. In
+*dumpy* the place covers only the first of two numbered parts, but `repaired.tsv` has both.
+
+**Next: step 4.** 478 etymologies are only in the split edition: at the last count (481, before three
+were found through the corrected ranges), 235 had a headword without an etymology in #29765, 131 only
+headwords that have another one, and 115 no headword. Some are not etymologies but notes (`Falkland
+Is.`) or fragments (`She`).
+
+Weak points:
+
+- `vowel-lost-weak` (405): #29765 has a further vowel, but the word of the split edition looks complete.
+- `cut-hole` (452): a hole is assumed if the consonants around the break occur in fewer than three
+  other words. A sample of 120 was read and showed nothing implausible; the others were not read.
+- Vowels missing from both editions, or in text that only the split edition has, are not marked
+  (`Goth. blþ`). At least 79 words right after a language label have no vowel at all; the others have
+  not been counted. They need the scan.
+- In 4 etymologies the split edition was paired by another headword or a note, so that #29765 is kept
+  with its gaps (`banister`, `ratten`, `stet`, `kin#2`; item `*` in the decisions). For `shackle` it
+  is the other way round.
+
+Found on the way:
+
+- #29765 writes `edh` for ð (`veedhja` is *veðja*), and `th` or `p` for ð and þ. Some character
+  codes were left unconverted (`\'eb`).
+- #29765 writes letters with a dot below as the letter and `s` (`mrsta` is *mṛta*), and ȝ as `ý`. The
+  split edition lacks both without a mark, or has an entity (`&rsdot;`).
+- The split edition also marks a few untyped letters with `?` (`gr?n`).
+- #29765 often breaks off a word at a special letter. In 408 of the single-cut words, the split
+  edition has that letter (`kräfva` against `kr`). In 674 the next letter is a plain one. Many of
+  these lack a vowel in the split edition as well, **without a mark** (`ljga` against `lj`: *ljūga*), so
+  that neither edition is complete; others are only cut in #29765 (`limp` against `lim`).
+
+Unresolved places keep `&?;`, so that the first patch contains only what the two editions support.
+
+### Phase 3: TSV from the patched text
+
+Extract from the patched #29765, not from the merged tables, so that the patch and the TSV cannot
+disagree. Compare with phase 1 and explain every difference.
+
+### Phase 4: fill in the Greek, second patch
+
+Keep this as a separate patch, with the evidence recorded for each word (model, or scan), because
+it is less certain than the first.
+
+- Ask a local model to fill only the `&?;` holes. Give it the headword, the etymology verbatim, and
+  the gloss after each hole. It must not rewrite anything else.
+- Check mechanically: one answer per hole, Greek letters only, and the letter count where one mark
+  stands for one letter.
+- Measure first. Hide the Greek in entries where it survives, and compare the answers with it.
+  Report the accuracy per model before running the full set.
+- Send disagreements and doubtful answers to the scan.
+
+Scans on archive.org:
+
+- `webstersinternat00port` is the International edition dated 1898: public, 350 ppi, 2,210 images,
+  sharp enough to read breathings and accents. Single pages are at
+  `https://archive.org/download/webstersinternat00port/page/n1227.jpg` (about 2.4 MB; this one has
+  *polygraph*). It is **not** the 1913 printing. Only *polygraph* has been compared, so check more
+  entries, and expect the words of the 1913 supplement to be absent.
+- To find the page of a word, use `webstersinternat00port_hocr_searchtext.txt.gz` with
+  `webstersinternat00port_hocr_pageindex.json.gz` from the same item (14 MB together).
+- The actual 1913 edition, `rbanms.webstersrevisedu0000noah`, is restricted to lending and returns
+  403. Do not try to get around that.
+- Tesseract with `-l eng+grc --psm 1` read πολυγράφος, πολύς and γράφειν correctly, accents
+  included, but also misread γραμμή as Ὑραμμή. Confirm against a cropped image.
+
+### Phase 5: release
+
+Publish the patches and the TSV files under a version tag, stating the body hash they apply to.
+After that, EJDict pins the version, imports the TSV files, and drops its own `webster_*.py`.
+
+## 8. Decisions
+
+Made:
+
+- The project is separate from EJDict, and EJDict consumes only the TSV files.
+- The target of the patch is the single-file edition, #29765.
+- Where the editions agree, take the text; where they do not, combine them.
+- The patches cover etymologies only. Definitions can follow later as a separate patch.
+- The patch has Greek letters, not the transliteration. The table of evidence keeps the original
+  transliteration of each word. The transliterated words that survive in #29765 (about 550
+  etymologies) are converted too, so that the notation is uniform.
+- ȝ is written `&?;` until the page image has been read: #29765 has `ý`, and neither edition has the
+  letter.
+- The format is a unified diff on the body, plus a table with the evidence for each change. Both are
+  generated from the same data.
+
+Open. Ask the maintainer before the phase in brackets; the recommendation is not a decision:
+
+- [5] License of the code and the data. Recommended: CC0 for the data, like EJDict. Before
+  publishing, check the Project Gutenberg terms, especially on the use of its name, and do not
+  redistribute the source texts in this repository.
+
+## 9. Starting a session
+
+1. `git log --oneline` and `git status`, to see how far the work has come.
+2. `uv run webster-1913 verify`; every line must say `ok`. If a file is missing, use `fetch`.
+   If a hash does not match, Gutenberg has changed the text: stop and tell the maintainer.
+3. Check that `work/reference/` is there.
+4. Continue with the phase marked **next** in section 2.

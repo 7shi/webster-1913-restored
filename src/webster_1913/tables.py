@@ -1,0 +1,76 @@
+"""Reading and writing the TSV files."""
+
+import sys
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
+from webster_1913.sources import ROOT
+
+TABLES = ROOT / "work" / "tables"
+
+HEADERS = {
+    "base": (
+        "id",
+        "position",
+        "edition",
+        "comparison",
+        "etymology",
+        "single_id",
+        "single_etymology",
+    ),
+    "etym": ("id", "etymology"),
+    "diffs": ("id", "item", "kind", "split_span", "single_span", "split_text", "single_text"),
+    "changes": ("id", "item", "kind", "source", "rule", "split_text", "single_text", "result"),
+    "review": (
+        "id",
+        "item",
+        "kind",
+        "split_text",
+        "single_text",
+        "split_count",
+        "single_count",
+        "context",
+        "reason",
+    ),
+    "combined": ("id", "undecided", "etymology"),
+    "greek": ("word", "count", "greek", "problems", "language", "example"),
+    "repaired": ("id", "doubtful", "etymology"),
+    "ranges": ("id", "single_id", "start", "end", "bracket"),
+    "heads": ("position", "headword", "spelling", "pos", "etymology_ids", "definition"),
+    "segments": ("id", "segment", "role", "text"),
+    "links": (
+        "id",
+        "segment",
+        "item",
+        "role",
+        "reference",
+        "spelling",
+        "qualifier",
+        "state",
+        "candidates",
+    ),
+    "langs": ("id", "segment", "item", "role", "language", "mark", "text"),
+}
+
+
+def table_path(name: str) -> Path:
+    return TABLES / f"{name}.tsv"
+
+
+def read_table(name: str) -> list[list[str]]:
+    """Return the rows as lists of columns, without the header."""
+    path = table_path(name)
+    if not path.exists():
+        sys.exit(f"{path} is missing; run the commands in order: merge, segment, links, langs")
+    with path.open(encoding="utf-8") as f:
+        return [line.rstrip("\n").split("\t") for line in f][1:]
+
+
+def write_table(name: str, rows: Iterable[Sequence[str]]) -> None:
+    path = table_path(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        for r in [HEADERS[name], *rows]:
+            if any(c in v for v in r for c in "\t\n"):
+                sys.exit(f"{path}: a value contains a tab or a newline: {r}")
+            f.write("\t".join(r) + "\n")

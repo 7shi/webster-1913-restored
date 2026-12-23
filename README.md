@@ -1,0 +1,79 @@
+# webster-1913-restored
+
+Repairs the etymologies in the single-file Project Gutenberg edition of
+*Webster's Revised Unabridged Dictionary* (1913), and extracts them as TSV.
+
+Project Gutenberg has two editions of this dictionary:
+
+| Edition | Ebooks | Etymologies |
+| :--- | :--- | :--- |
+| Single file | #29765 | Most Greek words are missing, often together with the English around them |
+| Split | #660 to #670 | Greek is transliterated or marked as missing (`&?;`), and the English is intact, but some accented vowels are missing |
+
+For example, *polygraph*:
+
+```text
+#29765  Gr. polygraphe.
+#666    Gr. &?; writing much; poly`s much, many + &?; to write: cf. F. polygraphe.
+```
+
+This project combines the two editions, fills in what is missing from both, and will publish
+
+1. patches for the single-file edition, and
+2. TSV files of the etymologies, extracted from the patched text.
+
+**Status:** early. The etymologies of both editions can be extracted and compared, but the text is not
+repaired yet, and nothing has been published. See [PLAN.md](PLAN.md).
+
+## Usage
+
+Requires [uv](https://docs.astral.sh/uv/). There are no other dependencies.
+
+```sh
+uv run webster-1913 fetch    # download the source texts into sources/ and verify them
+uv run webster-1913 verify   # verify only
+```
+
+The extraction runs in steps, in this order. Each step reads the output of the previous ones, and
+writes TSV files into `work/tables/`:
+
+```sh
+uv run webster-1913 merge    # base.tsv, etym.tsv, heads.tsv
+uv run webster-1913 segment  # segments.tsv
+uv run webster-1913 links    # links.tsv
+uv run webster-1913 langs    # langs.tsv
+uv run webster-1913 align    # diffs.tsv
+uv run webster-1913 combine  # changes.tsv, review.tsv, combined.tsv
+uv run webster-1913 greek    # greek.tsv, repaired.tsv
+uv run webster-1913 ranges   # ranges.tsv
+```
+
+| File | Content |
+| :--- | :--- |
+| `base.tsv` | Etymologies, mainly from the split edition, beside their counterparts in #29765 |
+| `etym.tsv` | ID and etymology only |
+| `heads.tsv` | All headwords, with the IDs of their etymologies |
+| `segments.tsv` | Etymologies cut by role: origin, composition, cognate, comparison, reference, note |
+| `links.tsv` | Headwords that the references and compositions point to, with all candidates |
+| `langs.tsv` | Latin, Greek and German words, each marked as explicit, inherited, missing, and so on |
+| `diffs.tsv` | Differences between the two editions, word by word, with their kind |
+| `changes.tsv` | The decision for each difference: the rule, and the edition it was taken from |
+| `review.tsv` | The differences that are still open, with their context |
+| `combined.tsv` | The combined etymologies; undecided places keep the text of #29765 |
+| `greek.tsv` | The transliterated Greek words, in Greek letters, with what looks wrong |
+| `repaired.tsv` | All etymologies after combining, with Greek letters |
+| `ranges.tsv` | The place of each etymology in the body of #29765 |
+
+Differences that no rule decides are decided by reading, in `work/analysis/decisions.tsv`.
+
+A position such as `66635952` is the ebook (`666`) followed by the line (`35952`), counted from the
+line after the `*** START` marker. The columns and values are described at the top of each module in
+`src/webster_1913/`.
+
+## Tests
+
+```sh
+uv run python -m unittest discover -s tests
+```
+
+The checks in `tests/test_tables.py` are skipped until the source texts and the tables exist.

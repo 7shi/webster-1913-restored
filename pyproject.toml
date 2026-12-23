@@ -1,0 +1,18 @@
+[project]
+name = "webster-1913-restored"
+version = "0.1.0"
+description = "Repairing and extracting the etymologies of Webster's Revised Unabridged Dictionary (1913)"
+license = { text = "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication" }
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+webster-1913 = "webster_1913.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "webster_1913"

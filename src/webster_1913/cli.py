@@ -1,0 +1,45 @@
+"""Command line entry point."""
+
+import argparse
+import sys
+
+from webster_1913 import align, combine, greek, langs, links, merge, ranges, segment, sources
+
+# The steps of the extraction. Each reads the output of the ones before it.
+STEPS = {
+    "merge": (merge.main, "combine the editions: base.tsv, etym.tsv and heads.tsv"),
+    "segment": (segment.main, "cut the etymologies into segments by role: segments.tsv"),
+    "links": (links.main, "look up the headwords that etymologies refer to: links.tsv"),
+    "align": (align.main, "list the differences between the editions word by word: diffs.tsv"),
+    "combine": (combine.main, "combine the editions word by word: combined.tsv and review.tsv"),
+    "greek": (
+        greek.main,
+        "turn the transliterated Greek into Greek letters: greek.tsv and repaired.tsv",
+    ),
+    "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
+    "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
+}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="webster-1913", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("fetch", help="download the missing source texts, then verify them all")
+    commands.add_parser("verify", help="check the source texts against the pinned hashes")
+    for name, (_, text) in STEPS.items():
+        commands.add_parser(name, help=text)
+    args = parser.parse_args()
+
+    if args.command in STEPS:
+        STEPS[args.command][0]()
+        return
+
+    ebooks = [*sources.SPLIT, sources.SINGLE]
+    if args.command == "fetch":
+        for ebook in ebooks:
+            sources.fetch(ebook)
+    results = {ebook: sources.verify(ebook) for ebook in ebooks}
+    for ebook, result in results.items():
+        print(f"#{ebook}: {result}")
+    if any(result != "ok" for result in results.values()):
+        sys.exit(1)
