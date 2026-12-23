@@ -22,8 +22,8 @@ This project combines the two editions, fills in what is missing from both, and 
 1. patches for the single-file edition, and
 2. TSV files of the etymologies, extracted from the patched text.
 
-**Status:** early. The etymologies of both editions can be extracted and compared, but the text is not
-repaired yet, and nothing has been published. See [PLAN.md](PLAN.md).
+**Status:** the first patch is written: it repairs what the two editions support. What is missing from both
+is still open, and nothing has been released. See [PLAN.md](PLAN.md).
 
 ## Usage
 
@@ -46,6 +46,8 @@ uv run webster-1913 align    # diffs.tsv
 uv run webster-1913 combine  # changes.tsv, review.tsv, combined.tsv
 uv run webster-1913 greek    # greek.tsv, repaired.tsv
 uv run webster-1913 ranges   # ranges.tsv
+uv run webster-1913 patch    # patches/editions.patch, patches/editions.tsv
+uv run webster-1913 queue    # queue.tsv
 ```
 
 | File | Content |
@@ -63,8 +65,21 @@ uv run webster-1913 ranges   # ranges.tsv
 | `greek.tsv` | The transliterated Greek words, in Greek letters, with what looks wrong |
 | `repaired.tsv` | All etymologies after combining, with Greek letters |
 | `ranges.tsv` | The place of each etymology in the body of #29765 |
+| `queue.tsv` | The places that still have to be read: `&?;`, doubtful Greek, and the like |
 
 Differences that no rule decides are decided by reading, in `work/analysis/decisions.tsv`.
+
+## The patch
+
+`patches/editions.patch` repairs the etymologies of #29765 with the text of the split edition, and
+`patches/editions.tsv` has the evidence for each place. To write a patched copy:
+
+```sh
+uv run webster-1913 apply sources/pg29765.txt pg29765-patched.txt
+```
+
+The command refuses a file whose body is not the one that the patch was made for, or that has been
+patched already. Letters that neither edition has are still written `&?;`.
 
 A position such as `66635952` is the ebook (`666`) followed by the line (`35952`), counted from the
 line after the `*** START` marker. The columns and values are described at the top of each module in

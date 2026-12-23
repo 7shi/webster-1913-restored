@@ -22,12 +22,12 @@ Webster gives.
 | :--- | :--- |
 | 0. Project skeleton, `fetch` and `verify` | done |
 | 1. Port the extraction scripts | done |
-| 2. Combine the two editions, first patch | **in progress** |
-| 3. TSV from the patched text | not started |
+| 2. Combine the two editions, first patch | done |
+| 3. TSV from the patched text | **next** |
 | 4. Fill in the Greek, second patch | not started |
 | 5. Release | not started |
 
-Nothing has been committed yet unless `git log` says otherwise.
+`git log` and `git status` show what has been committed.
 
 ## 3. Working rules
 
@@ -70,6 +70,11 @@ Nothing has been committed yet unless `git log` says otherwise.
 | `work/analysis/decisions.tsv` | no | Decisions made by reading, applied by `combine` |
 | `src/webster_1913/ranges.py` | yes | Phase 2, step 3: the place of each etymology in #29765 |
 | `work/analysis/single-ranges.tsv` | no | The 42 corrected ranges of section 5, with lines of the body |
+| `src/webster_1913/patch.py` | yes | Phase 2, steps 5 and 6: writing and applying the patch |
+| `src/webster_1913/queue.py` | yes | The places that still have to be read, for phase 4 |
+| `work/analysis/split-only.tsv` | no | Verdict on each etymology found only in the split edition (step 4) |
+| `work/analysis/extra-places.tsv` | no | Places of #29765 that the extraction does not reach, with old and new text |
+| `patches/` | no | The patch and its evidence, written by `patch` |
 | `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
 | `work/tables/` | no | Output of the steps |
 | `work/reference/scripts/` | no | Working scripts from EJDict, ported in phase 1 |
@@ -294,10 +299,39 @@ checked to give the text that the comparison used, except where `work/analysis/s
 and no two places overlap. 4,844 places have no closing bracket, so the patch has to add one. In
 *dumpy* the place covers only the first of two numbered parts, but `repaired.tsv` has both.
 
-**Next: step 4.** 478 etymologies are only in the split edition: at the last count (481, before three
-were found through the corrected ranges), 235 had a headword without an etymology in #29765, 131 only
-headwords that have another one, and 115 no headword. Some are not etymologies but notes (`Falkland
-Is.`) or fragments (`She`).
+Step 4 is done. 478 etymologies seemed to be only in the split edition. Claude looked up each of them in
+#29765, and nearly all that belong to an entry there turned out to be there, unmarked, in the middle of
+an entry, or at a headword spelled otherwise. `work/analysis/split-only.tsv` has a verdict for each:
+
+| Verdict | Count | Meaning |
+| :--- | ---: | :--- |
+| absent | 222 | #29765 lacks the entry (206 are from the supplement, #670); nothing is inserted |
+| present | 139 | stands in #29765, nothing to repair |
+| note | 85 | not an etymology: a note on usage, or part of the definition |
+| placed | 20 | stands in #29765 with damage, or is lost there; repaired through `extra-places.tsv` |
+| paired | 12 | belongs to a headword spelled otherwise (`EPICARICAN` for *epicaridan*) |
+
+Only *line* (v. t.) had no trace of its etymology. In six others the bracket was opened with nothing in
+it, or only a few words were left.
+
+#29765 also has 352 `Etym:` labels that the extraction does not reach (a second bracket, a sense, a
+phrase). 307 have the same text in the split edition. The others were read, and those that can be
+repaired are in `extra-places.tsv`. That file also protects places that the general rule would spoil:
+in *foe* and *pyroxyle* the bracket was closed too early, and in *frampel* and *shackle* the etymology is
+the second bracket.
+
+Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 13,621 places
+are changed, and the body grows from 973,878 to 978,714 lines, because lines are broken at 71
+characters as before. `apply` writes a patched copy. Checked:
+
+- the result has the expected hash, and GNU `patch` gives the same body
+- a patched file and a changed body are refused
+- header, footer and CRLF are the same; so are the words outside the etymologies, compared after a
+  new extraction, except in the places of the data files
+- all changed etymologies were found again by the extraction, except *chide* (a second bracket)
+
+The rows of the evidence name the sources and rules of an etymology, not of each word; those are in
+`changes.tsv`.
 
 Weak points:
 
@@ -325,12 +359,28 @@ Found on the way:
 
 Unresolved places keep `&?;`, so that the first patch contains only what the two editions support.
 
-### Phase 3: TSV from the patched text
+### Phase 3: TSV from the patched text (next)
+
+`work/analysis/split-only.tsv` marks notes that must not count as etymologies.
 
 Extract from the patched #29765, not from the merged tables, so that the patch and the TSV cannot
 disagree. Compare with phase 1 and explain every difference.
 
 ### Phase 4: fill in the Greek, second patch
+
+Agreed with the maintainer: reading the data and correcting it is left to an **open model**, which the
+maintainer runs. Claude prepares the input and the script, and checks the answers mechanically. This
+includes the weak rules of phase 2. The input is `work/tables/queue.tsv`, written by `queue`:
+
+| Kind | Places | Meaning |
+| :--- | ---: | :--- |
+| hole | 16,960 | `&?;` in the text |
+| weak | 857 | decided by `vowel-lost-weak` or `cut-hole`, not all read |
+| greek | 110 | Greek that is probably misprinted |
+| vowel | 73 | no vowel in the word after a language label |
+| scan | 29 | neither edition could be chosen |
+
+The first patch contains the weak ones as the rules decided them.
 
 Keep this as a separate patch, with the evidence recorded for each word (model, or scan), because
 it is less certain than the first.

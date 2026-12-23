@@ -36,6 +36,7 @@ HEADERS = {
     "greek": ("word", "count", "greek", "problems", "language", "example"),
     "repaired": ("id", "doubtful", "etymology"),
     "ranges": ("id", "single_id", "start", "end", "bracket"),
+    "queue": ("id", "item", "kind", "word", "split_text", "single_text", "etymology"),
     "heads": ("position", "headword", "spelling", "pos", "etymology_ids", "definition"),
     "segments": ("id", "segment", "role", "text"),
     "links": (

@@ -1,0 +1,338 @@
+"""Write the first patch for #29765, and apply it.
+
+`patch` replaces the etymologies in the body of #29765 with those of repaired.tsv and writes:
+
+- patches/editions.patch: a unified diff on the body, whose lines are counted from the line after the
+  START marker. The first lines give the hashes of the body before and after
+- patches/editions.tsv: the evidence, one row for each changed place
+
+`apply` checks the hash of the body, applies the patch, and checks the result. The Gutenberg header
+and footer, the line ends and all other lines stay as they are, byte for byte.
+
+Where the text comes from:
+
+- the places in ranges.tsv take the etymology of their ID. A bracket that is missing is added
+- work/analysis/split-only.tsv gives a verdict on each etymology that was found only in the split edition.
+  `paired` ones belong to a place whose headword is spelled otherwise (single_id). The others do not
+  change anything here: they stand in #29765 already (present), are no etymologies (note), belong to
+  entries that #29765 lacks (absent), or are in the next file (placed)
+- work/analysis/extra-places.tsv has places that the extraction does not reach, with the old and the new text.
+  {} is the etymology of the ID. A row overrides the places that it overlaps; if both texts are the
+  same, it only protects the place
+
+Columns of the evidence:
+
+- line, column: start of the old text in the body
+- old, new: the text without the brackets, with single spaces
+- sources: where the changed words come from (split, single, both or inferred; see combine.py), with
+  `bracket` if only a bracket was added, and `paired` or `placed` for the two files above
+- rules: the rules of combine.py that decided them
+- transliterated: the Greek words before the conversion
+- doubtful: those among them that may be misprints (see greek.py)
+"""
+
+import difflib
+import re
+import sys
+from pathlib import Path
+
+from webster_1913 import greek, sources
+from webster_1913.ranges import Point, cut
+from webster_1913.sources import ANALYSIS, ROOT
+from webster_1913.tables import read_table
+from webster_1913.text import load_text
+
+EXTRA = ANALYSIS / "extra-places.tsv"
+SPLIT_ONLY = ANALYSIS / "split-only.tsv"
+PATCH = ROOT / "patches" / "editions.patch"
+EVIDENCE = ROOT / "patches" / "editions.tsv"
+HEADER = (
+    "line",
+    "column",
+    "id",
+    "old",
+    "new",
+    "sources",
+    "rules",
+    "transliterated",
+    "doubtful",
+)
+# The longest line of the body
+WIDTH = 71
+CONTEXT = 3
+Edit = tuple[Point, Point, str]
+Hunk = tuple[int, int, list[str]]
+
+
+def read_data(path: Path) -> list[list[str]]:
+    with path.open(encoding="utf-8") as f:
+        return [line.rstrip("\n").split("\t") for line in f][1:]
+
+
+def locate(lines: list[str], at: int, text: str) -> tuple[Point, Point]:
+    """Find a text near a line, whatever its line breaks. It must start in the next 12 lines."""
+    block = "\n".join(lines[at - 1 : at + 30])
+    m = re.search(r"\s+".join(re.escape(w) for w in text.split()), block)
+    if not m or block.count("\n", 0, m.start()) > 12:
+        sys.exit(f"{EXTRA}: not found at line {at}: {text}")
+
+    def point(offset: int) -> Point:
+        before = block[:offset]
+        return at + before.count("\n"), offset - (before.rfind("\n") + 1)
+
+    return point(m.start()), point(m.end())
+
+
+def lay_out(old: str, new: str) -> str:
+    """Return the new text with the line breaks of the old one where the words are the same."""
+    a, b = old.split(), new.split()
+    # gaps[i] stands before word i of the old text; a blank line inside an etymology is a mistake
+    gaps = ["\n" if "\n" in g else " " for g in re.findall(r"\s+", " " + old.strip())]
+    out = []
+    for _, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, False).get_opcodes():
+        for j in range(j1, j2):
+            i = i1 + j - j1
+            out += [gaps[i] if i < i2 else " ", b[j]]
+        if i2 - i1 > j2 - j1 and "\n" in gaps[i1 + j2 - j1 : i2] and i2 < len(a):
+            gaps[i2] = "\n"
+    return "".join(out[1:])
+
+
+def wrap(text: str) -> list[str]:
+    """Break lines that are too long, and pass what is left on to the next line."""
+    out, rest = [], ""
+    lines = text.split("\n")
+    for n, line in enumerate(lines):
+        line = f"{rest} {line}".rstrip() if rest else line
+        rest = ""
+        if len(line) > WIDTH and (at := line.rfind(" ", 1, WIDTH + 1)) > 0:
+            line, rest = line[:at].rstrip(), line[at + 1 :]
+        out.append(line)
+        while rest and n == len(lines) - 1:
+            at = rest.rfind(" ", 1, WIDTH + 1) if len(rest) > WIDTH else -1
+            out.append(rest if at < 0 else rest[:at])
+            rest = "" if at < 0 else rest[at + 1 :]
+    return out
+
+
+def rewrite(lines: list[str], edits: list[Edit]) -> list[Hunk]:
+    """Return the changed blocks as (first line, number of old lines, new lines)."""
+    groups: list[list[Edit]] = []
+    for edit in sorted(edits):
+        if groups and edit[0] < groups[-1][-1][1]:
+            sys.exit(f"two edits overlap at line {edit[0][0]}")
+        if groups and edit[0][0] <= groups[-1][-1][1][0]:
+            groups[-1].append(edit)
+        else:
+            groups.append([edit])
+    out = []
+    for group in groups:
+        first, last = group[0][0][0], group[-1][1][0]
+        text, at = "", (first, 0)
+        for start, end, new in group:
+            text += cut(lines, at, start) + lay_out(cut(lines, start, end), new)
+            at = end
+        text += lines[at[0] - 1][at[1] :]
+        out.append((first, last - first + 1, wrap(text)))
+    return out
+
+
+def replaced(lines: list[str], hunks: list[Hunk]) -> list[str]:
+    out, at = [], 0
+    for first, count, new in hunks:
+        out += lines[at : first - 1] + new
+        at = first - 1 + count
+    return out + lines[at:]
+
+
+def unified(lines: list[str], hunks: list[Hunk], after: str) -> str:
+    """Return the changes as a unified diff, with the hashes of both bodies in front."""
+    # only the lines that change, so that each part has the same context before and after
+    changes = [
+        (first + i1, first + i2, new[j1:j2])
+        for first, count, new in hunks
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
+            None, lines[first - 1 : first - 1 + count], new, False
+        ).get_opcodes()
+        if tag != "equal"
+    ]
+    parts: list[list[tuple[int, int, list[str]]]] = []
+    for change in changes:
+        if parts and change[0] - parts[-1][-1][1] <= 2 * CONTEXT:
+            parts[-1].append(change)
+        else:
+            parts.append([change])
+    out = [
+        "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670",
+        f"body-sha256-before: {sources.digest(lines)}",
+        f"body-sha256-after: {after}",
+        "--- a/pg29765-body.txt",
+        "+++ b/pg29765-body.txt",
+    ]
+    shift = 0
+    for part in parts:
+        start = max(1, part[0][0] - CONTEXT)
+        stop = min(len(lines) + 1, part[-1][1] + CONTEXT)
+        added = sum(len(new) - (end - first) for first, end, new in part)
+        out.append(f"@@ -{start},{stop - start} +{start + shift},{stop - start + added} @@")
+        at = start
+        for first, end, new in part:
+            out += [" " + x for x in lines[at - 1 : first - 1]]
+            out += ["-" + x for x in lines[first - 1 : end - 1]] + ["+" + x for x in new]
+            at = end
+        out += [" " + x for x in lines[at - 1 : stop - 1]]
+        shift += added
+    return "\n".join(out) + "\n"
+
+
+def parse(text: str) -> tuple[str, str, list[Hunk]]:
+    """Return (hash before, hash after, hunks with their context) of a patch."""
+    hashes = dict(re.findall(r"^body-sha256-(before|after): (\w+)$", text, re.M))
+    hunks: list[tuple[int, list[str], list[str]]] = []
+    lines = iter(text.split("\n"))
+    for line in lines:
+        if m := re.match(r"@@ -(\d+),(\d+) \+\d+,(\d+) @@", line):
+            start, a, b = map(int, m.groups())
+            old, new = [], []
+            while len(old) < a or len(new) < b:
+                row = next(lines)
+                if row[:1] in (" ", "-"):
+                    old.append(row[1:])
+                if row[:1] in (" ", "+"):
+                    new.append(row[1:])
+            hunks.append((start, old, new))
+    return hashes["before"], hashes["after"], hunks
+
+
+def patched(data: bytes, patch: str) -> bytes:
+    """Apply a patch to a whole source file, or raise ValueError."""
+    before, after, hunks = parse(patch)
+    try:
+        found = sources.digest(sources.body(data))
+    except (StopIteration, UnicodeDecodeError):
+        raise ValueError("this is not a Gutenberg text with START and END markers") from None
+    if found == after:
+        raise ValueError("the patch has been applied to this file already")
+    if found != before:
+        raise ValueError("the body is not the one that the patch was made for")
+    raw = data.decode("utf-8").split("\n")
+    offset = next(i for i, x in enumerate(raw) if x.lstrip("\ufeff").startswith("*** START")) + 1
+    out, at = [], 0
+    for start, old, new in hunks:
+        first = offset + start - 1
+        kept = raw[first : first + len(old)]
+        if [x.rstrip() for x in kept] != old:
+            raise ValueError(f"line {start} of the body differs")
+        out += raw[at:first]
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, False).get_opcodes():
+            # unchanged lines keep their bytes, and new ones get the line end of the text around them
+            end = "\r" if kept[0].endswith("\r") else ""
+            out += kept[i1:i2] if tag == "equal" else [x + end for x in new[j1:j2]]
+        at = first + len(old)
+    result = "\n".join(out + raw[at:]).encode("utf-8")
+    if sources.digest(sources.body(result)) != after:
+        raise ValueError("the result is not the expected body")
+    return result
+
+
+def evidence() -> dict[str, tuple[set[str], set[str]]]:
+    """Return the sources and rules of the words in which the result differs from #29765."""
+    out: dict[str, tuple[set[str], set[str]]] = {}
+    for i, _, _, source, rule, _, single, result in read_table("changes"):
+        if result != single:
+            found = out.setdefault(i, (set(), set()))
+            found[0].add(source)
+            found[1].add(rule)
+    return out
+
+
+def collect(lines: list[str]) -> tuple[list[Edit], list[list[str]]]:
+    """Return the edits and the rows of the evidence table."""
+    repaired = {r[0]: r for r in read_table("repaired")}
+    original = {r[0]: r[4] for r in read_table("base")}
+    original |= {r[0]: r[2] for r in read_table("combined")}
+    paired = {r[2]: r[0] for r in read_data(SPLIT_ONLY) if r[1] == "paired"}
+    why = evidence()
+    edits: list[Edit] = []
+    rows: list[list[str]] = []
+
+    def add(start, end, old, new, i, found, rules, brackets=("", "")):
+        words = [original[i][a:b] for a, b, _ in greek.find(original[i])] if i in original else []
+        words = [w for w in words if w not in new] if new != old else []
+        doubtful = repaired[i][1] if i in repaired and new != old else "-"
+        rows.append(
+            [
+                str(start[0]),
+                str(start[1]),
+                i,
+                old or "-",
+                new,
+                " ".join(sorted(found)) or "greek",
+                " ".join(sorted(rules)) or "-",
+                " ".join(words) or "-",
+                doubtful,
+            ]
+        )
+        edits.append((start, end, brackets[0] + new + brackets[1]))
+
+    blocked = []
+    for at, i, old, new, source, _ in read_data(EXTRA):
+        start, end = locate(lines, int(at), old)
+        blocked.append((start, end))
+        if "{}" in new:
+            new = new.replace("{}", repaired[i][2])
+        if new != old:
+            add(start, end, old, new, i, {"placed", source}, set())
+    used = set()
+    for i, single_id, start, end, bracket in read_table("ranges"):
+        start, end = (tuple(map(int, x.split(":"))) for x in (start, end))
+        if single_id in paired:
+            i = paired[single_id]
+            used.add(i)
+        if i == "-" or any(a < end and start < b for a, b in blocked):
+            continue
+        old, new = " ".join(cut(lines, start, end).split()), repaired[i][2]
+        brackets = "[" * (bracket == "none"), "]" * (bracket != "closed")
+        if bracket == "none" and re.match(r"\s*\]", cut(lines, end, (end[0] + 2, 0))):
+            brackets = "[", ""
+        if old == new and brackets == ("", ""):
+            continue
+        found, rules = why.get(i, (set(), set()))
+        if i in used:
+            found, rules = {"paired", "split"}, set()
+        elif old == new:
+            found, rules = {"bracket"}, set()
+        add(start, end, old, new, i, found, rules, brackets)
+    if missing := set(paired.values()) - used:
+        sys.exit(f"{SPLIT_ONLY}: no place for {sorted(missing)}")
+    return edits, sorted(rows, key=lambda r: (int(r[0]), int(r[1])))
+
+
+def main() -> None:
+    if sources.verify(sources.SINGLE) != "ok":
+        sys.exit("#29765 is missing or changed; see `verify`")
+    lines = load_text(sources.SINGLE)
+    edits, rows = collect(lines)
+    hunks = rewrite(lines, edits)
+    result = replaced(lines, hunks)
+    PATCH.parent.mkdir(exist_ok=True)
+    PATCH.write_text(unified(lines, hunks, sources.digest(result)), encoding="utf-8", newline="\n")
+    with EVIDENCE.open("w", encoding="utf-8", newline="\n") as f:
+        f.writelines("\t".join(r) + "\n" for r in [HEADER, *rows])
+    print(
+        f"places: {len(rows)}; lines: {sum(h[1] for h in hunks)} -> "
+        f"{sum(len(h[2]) for h in hunks)}; body: {len(lines)} -> {len(result)}",
+        file=sys.stderr,
+    )
+
+
+def apply(source: str, target: str) -> None:
+    """Write a patched copy of a source file. An existing file is never overwritten."""
+    if Path(target).exists():
+        sys.exit(f"{target} exists already")
+    try:
+        result = patched(Path(source).read_bytes(), PATCH.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"{source}: {e}")
+    Path(target).write_bytes(result)
+    print(f"{target}: written; the body has the expected hash", file=sys.stderr)

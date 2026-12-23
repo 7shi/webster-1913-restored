@@ -1,0 +1,69 @@
+"""List the places that still have to be read, as input for an open model (or the page image).
+
+Writes queue.tsv, one row for each place. Nothing is corrected here. The kinds:
+
+- hole: `&?;` in the text, mostly Greek that neither edition has
+- scan: the editions differ and neither could be chosen (review.tsv)
+- greek: a Greek word that is probably misprinted; it was converted as it is written
+- weak: decided by a rule whose results were not all read (vowel-lost-weak and cut-hole)
+- vowel: a word right after a language label without any vowel, so that one must have been lost in
+  both editions without a mark
+
+Columns:
+
+- item: number of the row within the etymology
+- word: the word in the etymology as it stands now, or its result in changes.tsv
+- split_text, single_text: what the editions have there, if they differ
+- etymology: the whole etymology as it stands now, with the headword in front for the context. For
+  the kinds hole and vowel the place is marked with « »
+"""
+
+import collections
+import re
+import sys
+
+from webster_1913 import greek
+from webster_1913.segment import LANGS
+from webster_1913.tables import read_table, write_table
+from webster_1913.text import HOLE_MARK
+
+WEAK = {"vowel-lost-weak", "cut-hole"}
+# not followed by a period, which would make it an abbreviation
+BARE = re.compile(rf"(?:{LANGS}) ([b-df-hj-np-tv-xzþð]{{2,}})(?![\w.'`^&-])")
+
+
+def mark(text: str, start: int, end: int) -> str:
+    return f"{text[:start]}«{text[start:end]}»{text[end:]}"
+
+
+def places(text: str) -> list[tuple[str, int, int]]:
+    """Return the holes and the words without a vowel as (kind, start, end)."""
+    holes = [("hole", *m.span()) for m in re.finditer(re.escape(HOLE_MARK), text)]
+    # w is a vowel in Welsh (cwm)
+    bare = [m for m in BARE.finditer(text) if not (m[0].startswith("W.") and "w" in m[1])]
+    return holes + [("vowel", *m.span(1)) for m in bare]
+
+
+def main() -> None:
+    changes = collections.defaultdict(list)
+    for i, _, _, source, rule, split, single, result in read_table("changes"):
+        if rule in WEAK or source == "review":
+            changes[i].append(("weak" if rule in WEAK else "scan", result, split, single))
+    rows = []
+    for i, doubtful, text in read_table("repaired"):
+        found = [
+            (kind, text[a:b], "-", "-", mark(text, a, b))
+            for kind, a, b in sorted(places(text), key=lambda p: p[1])
+        ]
+        if doubtful != "-":
+            found += [("greek", greek.convert(w) or w, w, "-", text) for w in doubtful.split(" ")]
+        found += [(kind, *rest, text) for kind, *rest in changes[i]]
+        rows += [
+            (i, str(n), kind, word, split, single, f"{i.rsplit('#', 1)[0]}: {shown}")
+            for n, (kind, word, split, single, shown) in enumerate(found, 1)
+        ]
+    write_table("queue", rows)
+    count = collections.Counter(r[2] for r in rows)
+    print(f"places: {len(rows)} in {len({r[0] for r in rows})} etymologies", file=sys.stderr)
+    for kind, n in count.most_common():
+        print(f"  {kind}\t{n} in {len({r[0] for r in rows if r[2] == kind})}", file=sys.stderr)

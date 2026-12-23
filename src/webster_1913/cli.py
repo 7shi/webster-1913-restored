@@ -3,7 +3,19 @@
 import argparse
 import sys
 
-from webster_1913 import align, combine, greek, langs, links, merge, ranges, segment, sources
+from webster_1913 import (
+    align,
+    combine,
+    greek,
+    langs,
+    links,
+    merge,
+    patch,
+    queue,
+    ranges,
+    segment,
+    sources,
+)
 
 # The steps of the extraction. Each reads the output of the ones before it.
 STEPS = {
@@ -17,6 +29,8 @@ STEPS = {
         "turn the transliterated Greek into Greek letters: greek.tsv and repaired.tsv",
     ),
     "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
+    "patch": (patch.main, "write the patch for #29765 and its evidence: patches/"),
+    "queue": (queue.main, "list the places that still have to be read: queue.tsv"),
     "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
 }
 
@@ -28,7 +42,14 @@ def main() -> None:
     commands.add_parser("verify", help="check the source texts against the pinned hashes")
     for name, (_, text) in STEPS.items():
         commands.add_parser(name, help=text)
+    command = commands.add_parser("apply", help="write a patched copy of #29765")
+    command.add_argument("source", help="the text as downloaded, such as sources/pg29765.txt")
+    command.add_argument("target", help="the file to write; it must not exist")
     args = parser.parse_args()
+
+    if args.command == "apply":
+        patch.apply(args.source, args.target)
+        return
 
     if args.command in STEPS:
         STEPS[args.command][0]()
