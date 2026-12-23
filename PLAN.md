@@ -43,11 +43,12 @@ Webster gives.
   `Titanium + -ferous` in order to supply a language that the entry itself does not give.
 - When candidates remain ambiguous, record all of them. Do not pick one silently.
 - Do not restrict the data to words that are in EJDict.
-- Licensing of filled-in text:
-  - Do not adopt strings composed by Claude. Claude may judge, select, and write code.
-  - Exception, agreed with the maintainer: strings that Claude transcribes from a page image
-    may be adopted, because copying the printed book is not creative.
-  - Answers from local models may be adopted if the model's license allows it.
+- Where filled-in text may come from:
+  - **Transcribed from a page image: anyone may do it**, Claude, a closed model or an open one. The printed
+    book is in the public domain, and so is a faithful copy of it, like the text of #673 without its tags.
+    It must be what the image shows, with the image recorded.
+  - Guessed without the image: do not adopt strings composed by Claude or a closed model, which may only
+    judge and select. Those of an open model may be adopted if its license allows it.
 - The maintainer runs all local LLM jobs. Do not call a local LLM; prepare the script, check it
   with a dry run, and hand over the command. Never set the temperature to 0 (it causes loops);
   use the server default together with a token limit.
@@ -82,6 +83,12 @@ Webster gives.
 | `work/analysis/extra-places.tsv` | no | Places of #29765 that the extraction does not reach, with old and new text |
 | `src/webster_1913/tsv.py` | yes | Phase 3: the tables of the patched text |
 | `src/webster_1913/ask.py` | yes | Phase 4: questions to an open model |
+| `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
+| `src/webster_1913/reading.py` | yes | Phase 4: comparing the transcriptions with the etymologies |
+| `scripts/ocr.sh` | yes | Phase 4: GLM-OCR on the pictures, and the comparison |
+| `work/analysis/trial-readings.tsv` | no | The open words of the trial, read from the pictures, to measure the readers |
+| `sources/scan/` | no | PDF and `djvu.xml` of `webstersinternat00port`, from the Internet Archive |
+| `work/scan/` | no | Word positions, and the pictures of the etymologies |
 | `work/tsv/` | no | Output of `tsv` |
 | `work/answers/` | no | Answers of the models, one directory for each model and setting (`ask -o`) |
 | `patches/` | no | The patch and its evidence, written by `patch` |
@@ -441,6 +448,56 @@ In `langs.tsv` the numbers of etymologies hardly change: L 18,493 to 18,544, Gr 
 2,644. The Greek form is still missing in 10,550 rows; that is phase 4.
 
 ### Phase 4: fill in the Greek, second patch
+
+**Changed:** the holes are to be read from the scan, not guessed. Cut each etymology out of the page image and let
+a model transcribe the places that are open; do not start `ask run`, which sees only the text. Only the
+places that are not in the scan, such as those of the supplement of 1913 (389 in 263 etymologies), are left
+for guessing. The rest of this section, after the steps for the scan, was written before that.
+
+1. `scan` finds the place of each etymology with the word positions of the OCR, and writes `regions.tsv`. Of
+   8,649 (8,449 open, 200 intact as a test) it has a page for 8,643; 7,951 have a score of 1.1 or more. In
+   60 open ones drawn at random and looked at, 56 pictures were right, 3 showed another entry
+   (scores 0.36, 0.74, 1.19) and 1 was cut off; the cause of the last is corrected.
+2. `ask read` shows the picture to a model, which transcribes the whole bracket. It is not shown our text. So
+   the known words measure the model, and reveal a picture of the wrong entry. `--trial N` takes N intact and
+   N open etymologies. It needs `pdftoppm`, and makes missing pictures first (about 2 pages a second).
+3. The trial: 120 etymologies, 60 intact and 60 open. The open words (116 in 58 etymologies) were read from the
+   pictures by Claude Opus 5.6 before Sonnet read them (`work/analysis/trial-readings.tsv`). Words right with all their marks:
+
+   | Words | Number | GLM-OCR | Sonnet 5.6 | Sonnet 5.6, smaller |
+   | :--- | ---: | ---: | ---: | ---: |
+   | known, plain | 1,599 | 98.6% | 99.3% | 99.3% |
+   | known, accented | 64 | 71.9% | 100% | 100% |
+   | known, Greek | 87 | 49.4% | 96.6% | 97.7% |
+   | open, Greek | 96 | 50.0% | 99.0% | 99.0% |
+   | open, other | 20 | 55.0% | 100% | 100% |
+
+   Several of the differences in the known words are mistakes of our text (`roht`, `Skt`). Sonnet ran as a subagent
+   that saw only sheets of pictures and the headwords; "smaller" is 1.4 times the size of the scan instead
+   of 2, and needs 40% fewer new tokens (84,000 for the 120). Both runs missed the same word, `ἐποποιΐα`, and
+   reported it as unsure. All three wrong pictures (*trilogy*, *hydria*, *panchway*) were answered with `?`.
+   The reference is by a Claude model too, so a mistake that both make would not show.
+   GLM-OCR is not good enough to fill words. It serves to find wrong pictures.
+4. Not done: the full run of GLM-OCR and the correction of the wrong pictures, the full run of Sonnet, a look at
+   the picture where the known words differ or the reader was unsure, and the second patch.
+
+```sh
+uv run webster-1913 scan
+uv run webster-1913 ask read --trial 60 -m MODEL
+```
+
+An OCR model such as GLM-OCR takes no instructions. It reads the whole picture, and `ocr-check` takes the
+bracket that fits our text best:
+
+```sh
+uv run webster-1913 crops    # all the pictures, once
+sh scripts/ocr.sh trial           # the 120 of the trial
+sh scripts/ocr.sh crops           # all
+```
+
+The pictures are PNG, cut without loss from the PDF. The PDF itself is compressed: the letters are a 1-bit mask
+of 350 ppi (JBIG2). Three places looked the same as in the JPEG of the page from the Internet Archive. For
+a mark that stays doubtful, look at the page image of the Internet Archive.
 
 Agreed with the maintainer: reading the data and correcting it is left to an **open model**, which the
 maintainer runs. Claude prepares the input and the script, and checks the answers mechanically. This

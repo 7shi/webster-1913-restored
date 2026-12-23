@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from webster_1913 import (
     adopt,
@@ -15,6 +16,8 @@ from webster_1913 import (
     patch,
     queue,
     ranges,
+    reading,
+    scan,
     segment,
     sources,
     stripped,
@@ -39,6 +42,8 @@ STEPS = {
     "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
     "patch": (patch.main, "write the patch for #29765 and its evidence: patches/"),
     "queue": (queue.main, "list the places that still have to be read: queue.tsv"),
+    "scan": (scan.main, "find the etymologies on the pages of the scan: regions.tsv"),
+    "crops": (ask.crops, "cut them out of the page images: work/scan/crops/ and work/scan/trial/"),
     "tsv": (tsv.main, "extract the tables from the patched #29765: work/tsv/"),
     "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
 }
@@ -60,10 +65,17 @@ def main() -> None:
         "adopt", help="adopt answers of `ask judge`: work/analysis/readings.tsv"
     )
     adopt.add_arguments(command)
+    command = commands.add_parser(
+        "ocr-check", help="compare the output of `llm7shi ocr` with our text"
+    )
+    command.add_argument("folder", type=Path, help="the text files, named as the pictures")
     args = parser.parse_args()
 
     if args.command == "ask":
         ask.work(args)
+        return
+    if args.command == "ocr-check":
+        reading.check(args.folder)
         return
     if args.command == "adopt":
         adopt.work(args)

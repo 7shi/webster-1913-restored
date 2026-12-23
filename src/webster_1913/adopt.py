@@ -26,7 +26,6 @@ import sys
 from pathlib import Path
 
 from webster_1913.align import fold, lacking
-from webster_1913.ask import read_done
 from webster_1913.sources import ANALYSIS
 from webster_1913.tables import read_table
 from webster_1913.text import HOLE_MARK
@@ -81,6 +80,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 def work(args) -> None:
     """Run the command line of `adopt`."""
+    from webster_1913.ask import read_done  # ask needs the steps, and those need this module
+
     if len(args.folders) < 2:
         sys.exit("give the answers of two models or more")
     answers = [read_done(folder / "judge.jsonl") for folder in args.folders]

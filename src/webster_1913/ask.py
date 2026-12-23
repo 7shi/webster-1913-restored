@@ -19,6 +19,10 @@ into a patch in a later step.
 The usage of all requests is shown at the end. For the models of OpenAI, or with --save-usage, it is
 also recorded in the usage file of llm7shi.
 
+`ask read` sends the picture of each etymology in regions.tsv (see scan.py) and asks for a transcription,
+in read.jsonl. The text that is here is not shown, so that it cannot influence the reading. --trial N
+takes N intact and N open etymologies only, and the intact ones show how good the model is.
+
 Each line of the answers has the ID, the model, whether it was thinking, the answers by item, what was
 sent for each item, the items whose answer does not fit, the raw answer, the time, the seconds taken
 and the tokens used. `?` means that the model does not know.
@@ -30,6 +34,7 @@ import difflib
 import json
 import random
 import re
+import shutil
 import sys
 import time
 import unicodedata
@@ -37,6 +42,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from webster_1913 import reading, scan
 from webster_1913.greek import LABEL
 from webster_1913.sources import ROOT
 from webster_1913.tables import read_table
@@ -51,6 +57,8 @@ MAX_LENGTH = 4000
 # For the estimate of the tokens, without thoughts
 CHARS_PER_TOKEN = 2.7
 TOKENS_PER_ANSWER = 20
+PICTURE_TOKENS = 600
+TRIAL = 60  # intact and open etymologies each, for `crops`
 KINDS = ("hole", "weak", "greek", "vowel", "scan")
 GREEK_WORD = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff]+")
 GREEK = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff'’ ,-]+")
@@ -104,6 +112,24 @@ Readings of ⟦1⟧: "tacem" or "tacen"
 {"1": "tacen"}"""
 
 
+READ = """\
+You transcribe etymologies from the printed Webster's International Dictionary. The picture shows a few \
+lines of a column. Find the entry that you are asked for, and copy its etymology: the text in square \
+brackets after the part of speech. Brackets with [imp. & p. p. ...], [Written also ...], [Obs.] and \
+the like are not the etymology.
+
+- Copy what is printed, letter by letter. Do not correct, translate, complete or shorten anything, and do \
+not write what you know but what you see: the book has old and unusual spellings.
+- Look closely at the small marks: macron (ā ē ī ō ū ǣ ȳ), breve (ĕ ŭ), acute (á eá eó), circumflex, dots below \
+(ṭ ḍ ṛ), æ, ð, þ, ȝ, and in Greek the breathings (ἀ ἁ), the accents (ά ὰ ᾶ) and the iota below (ῳ).
+- Join a word that is divided at the end of a line. Keep hyphens that belong to the word (-graph).
+- Write small capitals as Titlecase (See Polygraph), and do not mark italics.
+- Write _ for a letter that cannot be read. If the etymology of this entry is not in the picture, answer "?".
+
+Answer with one JSON object and nothing else, without the outer brackets:
+{"1": "Gr. πολυγράφος writing much; πολύς much, many + γράφειν to write: cf. F. polygraphe."}"""
+
+
 def bare(s: str) -> str:
     """Remove the accents and the difference between capitals and small letters."""
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c))
@@ -134,6 +160,8 @@ def question(item: Item, language: str) -> str:
 
 def prompt(headword: str, text: str, items: dict[str, Item]) -> str:
     """Return the message for one etymology, with ⟦number⟧ at each place that can be found."""
+    if "1" in items and items["1"][0] == "read":
+        return f"Transcribe the etymology of the entry: {items['1'][1]}"
     if "1" in items and items["1"][0] == "choice":
         shown = re.sub("«.*?»", "⟦1⟧", text).replace(HOLE_MARK, "_")
         readings = " or ".join(f'"{x}"' for x in items["1"][2].split(" | "))
@@ -166,6 +194,8 @@ def prompt(headword: str, text: str, items: dict[str, Item]) -> str:
 def fits(item: Item, answer: str, greek: bool) -> bool:
     """Tell whether an answer has the right form. This does not mean that it is right."""
     kind, word, split, single = item
+    if kind == "read":
+        return bool(answer)
     if kind == "choice":
         return answer in split.split(" | ")
     if not answer or len(answer) > 60 or HOLE_MARK in answer or re.search(r"[⟦⟧_?]", answer):
@@ -232,7 +262,34 @@ def choices() -> list[tuple[str, str, dict[str, Item]]]:
     ]
 
 
+def pictures(trial: int) -> list[tuple[str, str, dict[str, Item]]]:
+    """Return the etymologies to read as [(ID, etymology, {"1": item})]; the item has the entry."""
+    texts = {r[0]: r[2] for r in read_table("repaired")}
+    kinds = {}
+    for _, headword_, _, pos, ids, _ in read_table("heads"):
+        for i in ids.split(" | "):
+            shown = headword_ if pos == "-" else f"{headword_}, {pos}"
+            kinds.setdefault(i, shown)
+    rows = [r for r in read_table("regions") if r[4] == "open" or trial]
+    if trial:
+        draw = random.Random(1913)
+        groups = ([r for r in rows if r[4] == state] for state in ("known", "open"))
+        rows = [r for g in groups for r in draw.sample(g, min(trial, len(g)))]
+    return [(r[0], texts[r[0]], {"1": ("read", kinds[r[0]], "-", "-")}) for r in rows]
+
+
+def crops() -> None:
+    """Make the pictures of all etymologies, and copy those of `read --trial 60` to a folder of their own."""
+    trial = [i for i, *_ in pictures(TRIAL)]
+    scan.cut([r[0] for r in read_table("regions")])
+    scan.TRIAL.mkdir(parents=True, exist_ok=True)
+    for i in trial:
+        shutil.copy(scan.crop_path(i), scan.TRIAL)
+
+
 def system(items: dict[str, Item]) -> str:
+    if any(x[0] == "read" for x in items.values()):
+        return READ
     return JUDGE if any(x[0] == "choice" for x in items.values()) else SYSTEM
 
 
@@ -308,6 +365,8 @@ def token_count(value: str) -> int:
 def estimate(i: str, text: str, items: dict[str, Item]) -> int:
     """Estimate the tokens of a question and its answer, without thoughts."""
     chars = len(system(items)) + len(prompt(headword(i), text, items))
+    if system(items) is READ:
+        chars += len(text) * 2 + PICTURE_TOKENS * CHARS_PER_TOKEN
     return round(chars / CHARS_PER_TOKEN) + TOKENS_PER_ANSWER * len(items)
 
 
@@ -329,7 +388,7 @@ def make_client(args) -> "Client":
         show_usage=True,
         extra_body={"max_tokens": args.answer_tokens} if limited else None,
     )
-    client.set_system_prompt(JUDGE if args.what == "judge" else SYSTEM)
+    client.set_system_prompt({"judge": JUDGE, "read": READ}.get(args.what, SYSTEM))
     return client
 
 
@@ -339,9 +398,10 @@ def ask(client: "Client", i: str, text: str, items: dict[str, Item]) -> dict:
     An empty content is not asked about again: the client has already tried it several times.
     """
     message = prompt(headword(i), text, items)
+    images = [scan.crop_path(i)] if items.get("1", ("",))[0] == "read" else None
     answers, content = {}, ""
     for _ in range(2):
-        content = client(message).text.strip()
+        content = client(message, images=images).text.strip()
         answers = {n: a for n, a in read_answer(content).items() if n in items}
         if answers.keys() == items.keys() or not content:
             break
@@ -494,6 +554,9 @@ def work(args) -> None:
         sys.exit(f"unknown kinds: {', '.join(sorted(unknown))}")
     if args.what == "judge":
         todo = choices()
+    elif args.what == "read":
+        todo = pictures(args.trial)
+        asked = {t[0]: t[1] for t in todo}
     else:
         todo = [k[:3] for k in known] if args.what == "measure" else open_places(kinds)
     name = re.sub(r"[^\w.-]+", "_", model_name(args.model))
@@ -509,16 +572,24 @@ def work(args) -> None:
     places = sum(len(t[2]) for t in todo)
     print(f"to ask: {places} places in {len(todo)} etymologies; done: {len(done)}", file=sys.stderr)
     if args.dry_run:
-        print(JUDGE if args.what == "judge" else SYSTEM)
+        print({"judge": JUDGE, "read": READ}.get(args.what, SYSTEM))
         for i, text, items in todo[:5]:
             print("-" * 20, i, prompt(headword(i), text, items), sep="\n")
         total = sum(estimate(*t) for t in todo)
         print(f"estimated tokens without thoughts: {total:,}", file=sys.stderr)
         return
+    if args.what == "read":
+        scan.cut([t[0] for t in todo])
     failed = send(args, todo, path) if todo else 0
     done = read_done(path)
     if args.what == "measure":
         score(done, known)
+        return
+    if args.what == "read":
+        rows = [(i, asked[i], r["answers"]["1"]) for i, r in done.items() if i in asked]
+        print(f"not in the picture: {sum(a == '?' for *_, a in rows)}")
+        reading.report([r for r in rows if r[2] != "?"])
+        print(f"written: {path}; failed: {failed}", file=sys.stderr)
         return
     count = collections.Counter()
     for row in done.values():
@@ -535,7 +606,7 @@ def read_items(row: dict) -> dict[str, Item]:
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("what", choices=("measure", "run", "judge"))
+    parser.add_argument("what", choices=("measure", "run", "judge", "read"))
     parser.add_argument(
         "-m", "--model", required=True, help="model with vendor prefix, e.g. ollama:NAME"
     )
@@ -545,6 +616,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--kinds", default=",".join(KINDS), help="kinds of queue.tsv, for run")
     parser.add_argument(
         "--count", type=int, default=100, help="etymologies of each sort, for measure"
+    )
+    parser.add_argument(
+        "--trial", type=int, default=0, help="for read: this many intact and open ones only"
     )
     parser.add_argument("--limit", type=int, default=0, help="ask about the first ones only")
     parser.add_argument(
