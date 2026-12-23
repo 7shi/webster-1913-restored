@@ -1,6 +1,7 @@
 """Command line entry point."""
 
 import argparse
+import random
 import sys
 from pathlib import Path
 
@@ -66,6 +67,12 @@ def main() -> None:
     )
     adopt.add_arguments(command)
     command = commands.add_parser(
+        "pages", help="cut the whole pages into pieces for an OCR model: work/scan/pages/"
+    )
+    command.add_argument(
+        "--trial", type=int, default=0, help="this many pages: work/scan/pages-trial/"
+    )
+    command = commands.add_parser(
         "ocr-check", help="compare the output of `llm7shi ocr` with our text"
     )
     command.add_argument("folder", type=Path, help="the text files, named as the pictures")
@@ -73,6 +80,12 @@ def main() -> None:
 
     if args.command == "ask":
         ask.work(args)
+        return
+    if args.command == "pages":
+        numbers = list(range(scan.FIRST, scan.LAST))
+        if args.trial:
+            numbers = sorted(random.Random(1913).sample(numbers, args.trial))
+        scan.cut_pages(numbers, scan.CROPS.parent / ("pages-trial" if args.trial else "pages"))
         return
     if args.command == "ocr-check":
         reading.check(args.folder)

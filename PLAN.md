@@ -461,7 +461,7 @@ for guessing. The rest of this section, after the steps for the scan, was writte
 2. `ask read` shows the picture to a model, which transcribes the whole bracket. It is not shown our text. So
    the known words measure the model, and reveal a picture of the wrong entry. `--trial N` takes N intact and
    N open etymologies. It needs `pdftoppm`, and makes missing pictures first (about 2 pages a second).
-3. The trial: 120 etymologies, 60 intact and 60 open. The open words (116 in 58 etymologies) were read from the
+3. The trial: 120 etymologies, 60 intact and 60 open. The open words (116 in 57 etymologies) were read from the
    pictures by Claude Opus 5.6 before Sonnet read them (`work/analysis/trial-readings.tsv`). Words right with all their marks:
 
    | Words | Number | GLM-OCR | Sonnet 5.6 | Sonnet 5.6, smaller |
@@ -494,6 +494,10 @@ uv run webster-1913 crops    # all the pictures, once
 sh scripts/ocr.sh trial           # the 120 of the trial
 sh scripts/ocr.sh crops           # all
 ```
+
+**The pictures are not published.** Anyone can cut them out of the PDF again. The evidence for a reading is
+the number of the image, counted from 0 as in `page/nNNN.jpg` of the Internet Archive; it is page NNN + 1 of
+the PDF. The README has to say where the PDF and `djvu.xml` come from, with their hashes, before the release.
 
 The pictures are PNG, cut without loss from the PDF. The PDF itself is compressed: the letters are a 1-bit mask
 of 350 ppi (JBIG2). Three places looked the same as in the JPEG of the page from the Internet Archive. For

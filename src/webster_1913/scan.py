@@ -27,6 +27,7 @@ import os
 import pickle
 import random
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -45,9 +46,11 @@ FOLDER = ROOT / "sources" / "scan"
 WORDS = ROOT / "work" / "scan" / "words.pkl"
 CROPS = ROOT / "work" / "scan" / "crops"
 TRIAL = ROOT / "work" / "scan" / "trial"  # copies of the pictures for a trial
+PITCH = 830  # from one column to the next
+COLUMN = 700, 880  # width of a full line
 WORKERS = min(8, (os.cpu_count() or 2) // 2)  # pages at the same time
 DPI = 350  # of the images, and of the positions in the OCR text
-FIRST, LAST = 119, 1960  # images with the main part of the dictionary
+FIRST, LAST = 118, 1799  # images with the main part of the dictionary; the appendices follow
 KNOWN = 200  # intact etymologies to look for
 BESIDE = 400  # words of the next page to look at
 
@@ -155,6 +158,27 @@ class Finder:
                 out[i] = between[0] if between else low
         return out
 
+    def misread(self, heads: list[str], plain: list[str]) -> dict[int, float]:
+        """Return {number of the word: likeness} of the words that may be a headword misread."""
+        out: dict[int, float] = {}
+        for h in heads:
+            for k, x in enumerate(plain):
+                if len(h) > 4 and abs(len(x) - len(h)) < 3 and x[:2] == h[:2] and x != h:
+                    alike = difflib.SequenceMatcher(None, h, x, False).ratio()
+                    if alike >= 0.75:
+                        out[k] = max(alike, out.get(k, 0))
+        return out
+
+    def place_near(self, i: str, n: int) -> tuple[float, list[tuple[int, Word]]]:
+        """Return the best place on page n, or on the pages beside it if that one is doubtful."""
+        found = self.place(i, n)
+        if found[0] < 1.0:
+            for m in (n - 1, n + 1):
+                other = self.place(i, m)
+                if other[0] > found[0] + 0.2:
+                    found = other
+        return found
+
     def place(self, i: str, n: int) -> tuple[float, list[tuple[int, Word]]]:
         """Return the score and the words of the place on page n, from the headword on."""
         words = [(n, w) for w in self.pages[n]]
@@ -165,18 +189,23 @@ class Finder:
         length = len(self.texts[i].split())
         meaning = set(tokens(self.definitions[i])[:15])
         heads = [x for x in dict.fromkeys(map(norm, i.rsplit("#", 1)[0].split(";"))) if x]
+        misread = self.misread(heads, plain)
         best = -1.0, 0
         for a, (_, w) in enumerate(words):
-            if "[" not in w.text and plain[a - 1 if a else 0] not in heads:
+            before = a - 1 if a else 0
+            if "[" not in w.text and plain[before] not in heads and before not in misread:
                 continue
             seen = collections.Counter(plain[a : a + int(length * 1.4) + 4])
             score = (
                 sum(min(c, seen[x]) * (1 + self.rarity(x) / 3) for x, c in wanted.items()) / total
             )
             near = "".join(plain[max(0, a - 9) : a])
+            likeness = max((misread.get(k, 0) for k in range(max(0, a - 9), a)), default=0)
             for h in heads:
                 if h in near:
                     score += 0.5 / len(heads)
+                elif likeness:
+                    score += 0.5 * likeness / len(heads)
                 elif score > 0.3:  # slow, and useless if the words do not fit
                     alike = difflib.SequenceMatcher(None, h, near[-len(h) - 14 :], False).ratio()
                     score += 0.25 * alike / len(heads)
@@ -222,7 +251,26 @@ def rectangles(lines, words: list[tuple[int, Word]]) -> list[tuple[int, ...]]:
             out[-1] = (n, min(p[1], box[1]), p[2], max(p[3], box[3]), max(p[4], box[4]))
         else:
             out.append(box)
-    return out
+    # the key to the pronunciation at the foot of the page runs across the columns
+    narrow = [b for b in out if b[3] - b[1] < 2 * COLUMN[0]]
+    return [widened(lines(b[0]), b) for b in narrow or out]
+
+
+def widened(boxes: dict[int, tuple[int, int, int, int]], box: tuple[int, ...]) -> tuple[int, ...]:
+    """Return the rectangle with the width of its column, as the OCR misses words at the edges."""
+    n, left, top, right, bottom = box
+    near = [
+        (a, c)
+        for a, b, c, _ in boxes.values()
+        if COLUMN[0] < c - a < COLUMN[1]
+        and top - 700 < b < bottom + 700
+        and min(c, right) - max(a, left) > 0.7 * (right - left)
+    ]
+    if len(near) < 5:
+        return box
+    lefts, rights = sorted(a for a, _ in near), sorted(c for _, c in near)
+    # the line of an entry is indented, and the page may be askew
+    return n, min(left, lefts[len(near) // 5]), top, max(right, rights[-1 - len(near) // 5]), bottom
 
 
 def crop_path(i: str) -> Path:
@@ -299,6 +347,92 @@ def cut(ids: list[str], scale: int = 2) -> None:
                 print(f"{done}/{len(users)} pages", file=sys.stderr)
 
 
+def columns(words: list[Word]) -> list[tuple[int, int, int, int]]:
+    """Return the rectangles of the columns of a page, from the lines that have the full width."""
+    groups: list[list[tuple[int, int, int, int]]] = []
+    for box in sorted(b for b in line_boxes(words).values() if COLUMN[0] < b[2] - b[0] < COLUMN[1]):
+        if groups and box[0] - groups[-1][-1][0] < 250:
+            groups[-1].append(box)
+        else:
+            groups.append([box])
+    return [
+        (
+            int(statistics.median(b[0] for b in g)),
+            min(b[1] for b in g),
+            int(statistics.median(b[2] for b in g)),
+            max(b[3] for b in g),
+        )
+        for g in groups
+        if len(g) > 5
+    ]
+
+
+def full_columns(pages: list[list[Word]], n: int) -> list[tuple[int, int, int, int]]:
+    """Return the three columns of a page, all with the same height.
+
+    A column may begin or end with a picture, or have no full line at all; then it follows the others.
+    """
+    found = columns(pages[n])
+    left = sorted(w.left for w in pages[n])[len(pages[n]) // 50]  # not the letters at the edge
+    if not found:  # a table over the columns, or a list of words
+        heights = sorted(w.top for w in pages[n])
+        found = [(left, heights[len(heights) // 100], left + 800, heights[-len(heights) // 100])]
+    top, bottom = min(c[1] for c in found), max(c[3] for c in found)
+    first = found[0][0] - round((found[0][0] - left) / PITCH) * PITCH
+    out = []
+    for k in range(3):
+        start = first + k * PITCH
+        near = min(found, key=lambda c: abs(c[0] - start))
+        if len(found) == 3:
+            near = found[k]
+        elif abs(near[0] - start) > 300:
+            near = (start, top, start + 800, bottom)
+        out.append((near[0], top, near[2], bottom))
+    return out
+
+
+def cut_pages(numbers: list[int], folder: Path) -> None:
+    """Cut the pages into columns, and each column into four pieces, for an OCR model.
+
+    A whole page is made too small by the model, which then misreads and repeats itself; pieces are
+    read better than whole columns in the same time. NNNN-C-P.png is piece P of column C of image NNNN.
+    """
+    from PIL import Image
+
+    pages = load_words()
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def one(n: int) -> None:
+        if (folder / f"{n:04}-3-4.png").exists():
+            return
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "page"
+            command = ["pdftoppm", "-r", str(DPI), "-gray", "-singlefile"]
+            command += ["-f", str(n + 1), "-l", str(n + 1)]
+            subprocess.run([*command, FOLDER / f"{SCAN}.pdf", target], check=True)
+            with Image.open(target.with_suffix(".pgm")) as page:
+                for c, (left, top, right, bottom) in enumerate(full_columns(pages, n), 1):
+                    column = page.crop((left - 45, top - 25, right + 30, bottom + 30))
+                    # the darkness of each row: a cut has to go between two lines
+                    rows = list(column.resize((1, column.height), Image.Resampling.BOX).getdata())
+                    cuts = [0]
+                    for k in (1, 2, 3):
+                        y = column.height * k // 4
+                        near = range(y - 45, y + 45)
+                        cuts.append(
+                            max(near, key=lambda r: (min(rows[r - 2 : r + 3]), -abs(r - y)))
+                        )
+                    cuts.append(column.height)
+                    for p in range(4):
+                        piece = column.crop((0, cuts[p], column.width, cuts[p + 1]))
+                        piece.save(folder / f"{n:04}-{c}-{p + 1}.png")
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for done, _ in enumerate(pool.map(one, numbers), 1):
+            if done % 100 == 0:
+                print(f"{done}/{len(numbers)} pages", file=sys.stderr)
+
+
 def _share(finder: Finder, pages: dict[str, int]) -> None:
     global _shared
     _shared = finder, pages
@@ -306,7 +440,7 @@ def _share(finder: Finder, pages: dict[str, int]) -> None:
 
 def _place(i: str):
     finder, pages = _shared
-    return finder.place(i, pages[i])
+    return finder.place_near(i, pages[i])
 
 
 def main() -> None:
@@ -341,7 +475,7 @@ def main() -> None:
     for i, (score, words) in zip(paged, places, strict=True):
         boxes = rectangles(lines, words)
         shown = " ".join(":".join(map(str, box)) for box in boxes)
-        rows.append((i, str(pages[i]), f"{score:.2f}", shown, "known" if i in known else "open"))
+        rows.append((i, str(words[0][0]), f"{score:.2f}", shown, "known" if i in known else "open"))
         scores.append(score)
     write_table("regions", rows)
     print(f"etymologies: {len(order)}; not in the scan: {len(wanted - main_part)}", file=sys.stderr)
