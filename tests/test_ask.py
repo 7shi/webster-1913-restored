@@ -122,6 +122,11 @@ class Run(unittest.TestCase):
         # one record for the run, with the rejected answer; none for the run that asked nothing
         self.assertEqual([(u["model"], u["total_tokens"]) for u in self.usage()], [(model, 36)])
 
+    def test_empty_answer_is_left_to_the_client(self):
+        Server.replies[:] = [""] * 6
+        self.work([("fire#1", "Gr. &?;.", {"1": ITEMS["2"]})], "-m", f"openai:a/b@{self.url}")
+        self.assertEqual(len(Server.asked), 3)  # the attempts of llm7shi, once
+
     def test_output_directory_and_limit_of_the_run(self):
         places = [(f"fire#{n}", "Gr. &?;.", {"1": ITEMS["2"]}) for n in range(5)]
         model = f"llama.cpp:m@{self.url}"
@@ -193,6 +198,17 @@ class Run(unittest.TestCase):
         self.work(places, "-m", model, "--save-usage")
         self.assertEqual([u["total_tokens"] for u in self.usage()], [36])
         self.assertEqual(len(ask.read_done(self.folder / "llama.cpp_m" / "run.jsonl")), 5)
+
+
+class Judge(unittest.TestCase):
+    def test_only_a_listed_reading_fits(self):
+        items = {"1": ("choice", "sð", "sð | sð_ | s_ð", "-")}
+        shown = ask.prompt("sooth", "AS. «sð», for sanð; Gr. &?; true.", items)
+        self.assertIn("AS. ⟦1⟧, for sanð; Gr. _ true.", shown)
+        self.assertIn('"sð" or "sð_" or "s_ð"', shown)
+        self.assertTrue(ask.fits(items["1"], "s_ð", False))
+        self.assertFalse(ask.fits(items["1"], "sōð", False))
+        self.assertEqual(ask.headword("sooth#1/2"), "sooth")
 
 
 if __name__ == "__main__":

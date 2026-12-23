@@ -1,8 +1,9 @@
 """Ask an open model to read the places of queue.tsv. The maintainer runs this, not Claude.
 
 `ask measure` hides letters that are known and reports how many come back right. `ask run` asks about
-the open places. Both send one request for each etymology with llm7shi, and append the answers to
-measure.jsonl or run.jsonl in work/answers/MODEL/ (MODEL_nothink/ with --no-think), or in the
+the open places, and `ask judge` lets the model choose between the readings of the editions and of #673 where
+the rules of stripped.py leave it open. All send one request for each etymology (judge: for each place) with llm7shi, and append the answers to
+measure.jsonl, run.jsonl or judge.jsonl in work/answers/MODEL/ (MODEL_nothink/ with --no-think), or in the
 directory given with -o, to compare several outputs. One directory has the answers of one model with
 one setting of the thinking. A command that was interrupted goes on where it stopped; etymologies
 without a usable answer are asked again.
@@ -62,10 +63,13 @@ Letters and words were lost when the book was typed. Say what the printed book h
 places. This is not proofreading: keep the spellings and the views of 1913, and change nothing else.
 
 - The gloss after a place, the headword and the related words tell which word it is. Webster gives \
-verbs in the infinitive (to write: γράφειν) and nouns in the nominative, sometimes with the \
-genitive after it.
+verbs in the infinitive (to write: γράφειν) and nouns in the nominative.
+- Give only what stands at the place itself: no genitive, ending, hyphen or second form added to it. \
+A genitive that is lost has a place of its own.
 - Write Greek in Greek letters with breathings and accents. Write other languages as Webster does, \
-with macrons and accents (AS. hūs, Icel. hūs, OHG. hūs, Goth. þiuda).
+with macrons and accents (AS. hūs, Icel. hūs, OHG. hūs, Goth. þiuda). The AS. diphthongs have an \
+acute on the second letter, never a macron: eá, eó (AS. dreám, deóp).
+- German nouns begin with a small letter (G. haus).
 - If you cannot tell, answer "?". A wrong word is worse than "?".
 
 Answer with one JSON object and nothing else: the number of each place as key, the text for it as \
@@ -77,6 +81,27 @@ Etymology: Gr. ⟦1⟧ writing much; πολύς much, many + ⟦2⟧ to write: c
 1: a missing word (Gr.)
 2: a missing word (Gr.)
 {"1": "πολυγράφος", "2": "γράφειν"}"""
+
+
+JUDGE = """\
+You compare copies of the etymologies in Webster's Revised Unabridged Dictionary (1913). They were \
+typed by hand, and at one word, marked ⟦1⟧, they differ. Say which reading the printed book has.
+
+- One of the readings is usually a typing mistake, or has lost letters or accents. The gloss after the \
+word, its language and the related words tell which one.
+- This is not proofreading: Webster's spellings, views and abbreviations of 1913 may differ from \
+those of today. Do not prefer a reading only because it is the modern spelling.
+- _ stands for a letter that was lost. A reading with _ is better than one that hides the loss.
+- Copy the reading exactly as it is listed. Never give anything else.
+- If you cannot tell, answer "?". A wrong choice is worse than "?".
+
+Answer with one JSON object and nothing else.
+
+Example:
+Headword: token
+Etymology: OE. token, AS. ⟦1⟧; akin to D. teeken.
+Readings of ⟦1⟧: "tacem" or "tacen"
+{"1": "tacen"}"""
 
 
 def bare(s: str) -> str:
@@ -109,6 +134,10 @@ def question(item: Item, language: str) -> str:
 
 def prompt(headword: str, text: str, items: dict[str, Item]) -> str:
     """Return the message for one etymology, with ⟦number⟧ at each place that can be found."""
+    if "1" in items and items["1"][0] == "choice":
+        shown = re.sub("«.*?»", "⟦1⟧", text).replace(HOLE_MARK, "_")
+        readings = " or ".join(f'"{x}"' for x in items["1"][2].split(" | "))
+        return f"Headword: {headword}\nEtymology: {shown}\nReadings of ⟦1⟧: {readings}"
     marks, taken = [], []
     lines = {}
     for n, item in items.items():
@@ -137,6 +166,8 @@ def prompt(headword: str, text: str, items: dict[str, Item]) -> str:
 def fits(item: Item, answer: str, greek: bool) -> bool:
     """Tell whether an answer has the right form. This does not mean that it is right."""
     kind, word, split, single = item
+    if kind == "choice":
+        return answer in split.split(" | ")
     if not answer or len(answer) > 60 or HOLE_MARK in answer or re.search(r"[⟦⟧_?]", answer):
         return False
     if kind == "hole":
@@ -186,6 +217,23 @@ def open_places(kinds: set[str]) -> list[tuple[str, str, dict[str, Item]]]:
             items[i][str(len(items[i]) + 1)] = (kind, word, split, single)
     texts = {r[0]: r[2] for r in read_table("repaired")}
     return [(i, texts[i], found) for i, found in items.items()]
+
+
+def choices() -> list[tuple[str, str, dict[str, Item]]]:
+    """Return the open readings of stripped.tsv as [(ID/item, etymology, {"1": item})]."""
+    return [
+        (
+            f"{i}/{n}",
+            text,
+            {"1": ("choice", *(x.replace(HOLE_MARK, "_") for x in (word, options)), "-")},
+        )
+        for i, n, rule, word, _, _, options, text in read_table("stripped")
+        if rule == "choice"
+    ]
+
+
+def system(items: dict[str, Item]) -> str:
+    return JUDGE if any(x[0] == "choice" for x in items.values()) else SYSTEM
 
 
 def known_places(count: int, seed: int = 1913):
@@ -259,7 +307,7 @@ def token_count(value: str) -> int:
 
 def estimate(i: str, text: str, items: dict[str, Item]) -> int:
     """Estimate the tokens of a question and its answer, without thoughts."""
-    chars = len(SYSTEM) + len(prompt(headword(i), text, items))
+    chars = len(system(items)) + len(prompt(headword(i), text, items))
     return round(chars / CHARS_PER_TOKEN) + TOKENS_PER_ANSWER * len(items)
 
 
@@ -281,18 +329,21 @@ def make_client(args) -> "Client":
         show_usage=True,
         extra_body={"max_tokens": args.answer_tokens} if limited else None,
     )
-    client.set_system_prompt(SYSTEM)
+    client.set_system_prompt(JUDGE if args.what == "judge" else SYSTEM)
     return client
 
 
 def ask(client: "Client", i: str, text: str, items: dict[str, Item]) -> dict:
-    """Ask about one etymology, a second time if an answer is missing."""
+    """Ask about one etymology, a second time if an answer is missing.
+
+    An empty content is not asked about again: the client has already tried it several times.
+    """
     message = prompt(headword(i), text, items)
     answers, content = {}, ""
     for _ in range(2):
         content = client(message).text.strip()
         answers = {n: a for n, a in read_answer(content).items() if n in items}
-        if answers.keys() == items.keys():
+        if answers.keys() == items.keys() or not content:
             break
     greek = {n: "(Gr" in x for n, x in ((x.split(":")[0], x) for x in message.split("\n")[2:])}
     unfit = [
@@ -441,7 +492,10 @@ def work(args) -> None:
     kinds = set(args.kinds.split(","))
     if unknown := kinds - set(KINDS):
         sys.exit(f"unknown kinds: {', '.join(sorted(unknown))}")
-    todo = [k[:3] for k in known] if args.what == "measure" else open_places(kinds)
+    if args.what == "judge":
+        todo = choices()
+    else:
+        todo = [k[:3] for k in known] if args.what == "measure" else open_places(kinds)
     name = re.sub(r"[^\w.-]+", "_", model_name(args.model))
     folder = args.output or ANSWERS / (name + ("_nothink" if args.no_think else ""))
     path = folder / f"{args.what}.jsonl"
@@ -455,7 +509,7 @@ def work(args) -> None:
     places = sum(len(t[2]) for t in todo)
     print(f"to ask: {places} places in {len(todo)} etymologies; done: {len(done)}", file=sys.stderr)
     if args.dry_run:
-        print(SYSTEM)
+        print(JUDGE if args.what == "judge" else SYSTEM)
         for i, text, items in todo[:5]:
             print("-" * 20, i, prompt(headword(i), text, items), sep="\n")
         total = sum(estimate(*t) for t in todo)
@@ -481,7 +535,7 @@ def read_items(row: dict) -> dict[str, Item]:
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("what", choices=("measure", "run"))
+    parser.add_argument("what", choices=("measure", "run", "judge"))
     parser.add_argument(
         "-m", "--model", required=True, help="model with vendor prefix, e.g. ollama:NAME"
     )

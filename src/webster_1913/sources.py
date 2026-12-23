@@ -20,6 +20,13 @@ URL = "https://www.gutenberg.org/cache/epub/{0}/pg{0}.txt"
 SINGLE = "29765"
 # The split edition typed by MICRA, Inc.: the main evidence for the repairs
 SPLIT = [str(n) for n in range(660, 671)]
+# An earlier state of the split edition, with tags and with codes for the special letters. Its header
+# says that the tags are copyrighted, that the entries are in the public domain, and that anyone may
+# strip the tags. Only the text without tags is used, see stripped.py
+TAGGED = "673"
+TAGGED_URL = "https://www.gutenberg.org/files/673/673.txt"
+# This file has no such markers, and is no longer changed: hashed as a whole
+TAGGED_SHA256 = "53ec783570fb88f7cd10cf2a08d1fb1e44e399e162ee2b6c8318be5246664455"
 
 # SHA-256 of the body, normalized by body()
 BODY_SHA256 = {
@@ -58,6 +65,9 @@ def verify(ebook: str) -> str:
     """Return "ok", "missing" or "mismatch"."""
     if not path(ebook).exists():
         return "missing"
+    if ebook == TAGGED:
+        found = hashlib.sha256(path(ebook).read_bytes()).hexdigest()
+        return "ok" if found == TAGGED_SHA256 else "mismatch"
     try:
         found = digest(body(path(ebook).read_bytes()))
     except (StopIteration, UnicodeDecodeError):
@@ -71,9 +81,8 @@ def fetch(ebook: str) -> None:
     if target.exists():
         return
     SOURCES.mkdir(exist_ok=True)
-    request = urllib.request.Request(
-        URL.format(ebook), headers={"User-Agent": "webster-1913-restored"}
-    )
+    url = TAGGED_URL if ebook == TAGGED else URL.format(ebook)
+    request = urllib.request.Request(url, headers={"User-Agent": "webster-1913-restored"})
     partial = target.with_suffix(".part")
     with urllib.request.urlopen(request, timeout=120) as response:
         partial.write_bytes(response.read())

@@ -17,7 +17,8 @@ For example, *polygraph*:
 #666    Gr. &?; writing much; poly`s much, many + &?; to write: cf. F. polygraphe.
 ```
 
-This project combines the two editions, fills in what is missing from both, and will publish
+An earlier state of the split edition, #673, still has many of the accented vowels; only its text is used,
+without its tags. This project combines the editions, fills in what is missing from both, and will publish
 
 1. patches for the single-file edition, and
 2. TSV files of the etymologies, extracted from the patched text.
@@ -44,7 +45,8 @@ uv run webster-1913 links    # links.tsv
 uv run webster-1913 langs    # langs.tsv
 uv run webster-1913 align    # diffs.tsv
 uv run webster-1913 combine  # changes.tsv, review.tsv, combined.tsv
-uv run webster-1913 greek    # greek.tsv, repaired.tsv
+uv run webster-1913 greek    # greek.tsv, converted.tsv
+uv run webster-1913 stripped # stripped.tsv, repaired.tsv
 uv run webster-1913 ranges   # ranges.tsv
 uv run webster-1913 patch    # patches/editions.patch, patches/editions.tsv
 uv run webster-1913 queue    # queue.tsv
@@ -57,14 +59,16 @@ uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
 | `etym.tsv` | ID and etymology only |
 | `heads.tsv` | All headwords, with the IDs of their etymologies |
 | `segments.tsv` | Etymologies cut by role: origin, composition, cognate, comparison, reference, note |
-| `links.tsv` | Headwords that the references and compositions point to, with all candidates |
+| `links.tsv` | Headwords that references, derivations and compositions point to, with all candidates |
 | `langs.tsv` | Latin, Greek and German words, each marked as explicit, inherited, missing, and so on |
 | `diffs.tsv` | Differences between the two editions, word by word, with their kind |
 | `changes.tsv` | The decision for each difference: the rule, and the edition it was taken from |
 | `review.tsv` | The differences that are still open, with their context |
 | `combined.tsv` | The combined etymologies; undecided places keep the text of #29765 |
 | `greek.tsv` | The transliterated Greek words, in Greek letters, with what looks wrong |
-| `repaired.tsv` | All etymologies after combining, with Greek letters |
+| `converted.tsv` | All etymologies after combining, with Greek letters |
+| `stripped.tsv` | Words that differ in #673, an earlier state of the split edition, read without its tags |
+| `repaired.tsv` | All etymologies, completed with #673: the text of the patch |
 | `ranges.tsv` | The place of each etymology in the body of #29765 |
 | `queue.tsv` | The places that still have to be read: `&?;`, doubtful Greek, and the like |
 

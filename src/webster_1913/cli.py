@@ -16,6 +16,7 @@ from webster_1913 import (
     ranges,
     segment,
     sources,
+    stripped,
     tsv,
 )
 
@@ -28,7 +29,11 @@ STEPS = {
     "combine": (combine.main, "combine the editions word by word: combined.tsv and review.tsv"),
     "greek": (
         greek.main,
-        "turn the transliterated Greek into Greek letters: greek.tsv and repaired.tsv",
+        "turn the transliterated Greek into Greek letters: greek.tsv and converted.tsv",
+    ),
+    "stripped": (
+        stripped.main,
+        "complete them with #673 without its tags: stripped.tsv and repaired.tsv",
     ),
     "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
     "patch": (patch.main, "write the patch for #29765 and its evidence: patches/"),
@@ -63,7 +68,7 @@ def main() -> None:
         STEPS[args.command][0]()
         return
 
-    ebooks = [*sources.SPLIT, sources.SINGLE]
+    ebooks = [*sources.SPLIT, sources.SINGLE, sources.TAGGED]
     if args.command == "fetch":
         for ebook in ebooks:
             sources.fetch(ebook)

@@ -41,6 +41,8 @@ HEADERS = {
     "combined": ("id", "undecided", "etymology"),
     "greek": ("word", "count", "greek", "problems", "language", "example"),
     "repaired": ("id", "doubtful", "etymology"),
+    "converted": ("id", "doubtful", "etymology"),
+    "stripped": ("id", "item", "rule", "text", "stripped_text", "result", "options", "etymology"),
     "ranges": ("id", "single_id", "start", "end", "bracket"),
     "queue": ("id", "item", "kind", "word", "split_text", "single_text", "etymology"),
     "heads": ("position", "headword", "spelling", "pos", "etymology_ids", "definition"),

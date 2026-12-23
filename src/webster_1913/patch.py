@@ -24,9 +24,10 @@ Columns of the evidence:
 
 - line, column: start of the old text in the body
 - old, new: the text without the brackets, with single spaces
-- sources: where the changed words come from (split, single, both or inferred; see combine.py), with
+- sources: where the changed words come from (split, single, both or inferred, see combine.py; or
+  stripped, which is #673, see stripped.py), with
   `bracket` if only a bracket was added, and `paired` or `placed` for the two files above
-- rules: the rules of combine.py that decided them
+- rules: the rules of combine.py and stripped.py that decided them
 - transliterated: the Greek words before the conversion
 - doubtful: those among them that may be misprints (see greek.py)
 """
@@ -169,7 +170,7 @@ def unified(lines: list[str], hunks: list[Hunk], after: str) -> str:
         else:
             parts.append([change])
     out = [
-        "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670",
+        "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670 and #673",
         f"body-sha256-before: {sources.digest(lines)}",
         f"body-sha256-after: {after}",
         "--- a/pg29765-body.txt",
@@ -249,6 +250,11 @@ def evidence() -> dict[str, tuple[set[str], set[str]]]:
             found = out.setdefault(i, (set(), set()))
             found[0].add(source)
             found[1].add(rule)
+    for i, _, rule, text, _, result, _, _ in read_table("stripped"):
+        if result != text:
+            found = out.setdefault(i, (set(), set()))
+            found[0].add("stripped")
+            found[1].add(f"stripped-{rule}")
     return out
 
 

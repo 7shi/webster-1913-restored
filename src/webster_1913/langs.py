@@ -11,6 +11,10 @@ and the meaning, which are not separated. Marks:
 - partly-missing: both transliteration and &?;
 - dialect: Prov. G. and dial. G.
 
+Words of Webster's before a form are left out (pref. in-, the root of tangere, the unused anfringere). A
+text that is only a remark (the same Oriental source as) is not taken after an inherited language, and is a
+meaning without a form after a label (L., also, a convent).
+
 Agreed rules:
 
 - Latin and Greek are taken only from origin and composition, German from any role.
@@ -72,6 +76,22 @@ def tidy(s, cut=False):
     elif s.count("(") > s.count(")"):
         s = s[: s.rindex("(")].rstrip(" ,") if s.endswith("(") else s
     return s.strip()
+
+
+LEAD = re.compile(
+    r"pref(?:\.|ix\.?) (?=[\w-]+-)|combining form (?=\w+-)|"
+    r"(?:(?:the|an?) )?(?:(?:same|old|lost) )?(?:(?:root|stem|dim\.|compar\.|derivative) of|"
+    r"(?:root|source) as|root (?:in|seen in|found in)) (?=[a-zæœ]{2})|"
+    r"(?:(?:the|a) )?root (?!signifying|meaning)(?=\w+ to )|"
+    r"(?:the|an?) (?:inchoative|(?:unused|assumed|obsolete)(?: verb)?) (?!word)"
+)
+REMARK = re.compile(
+    r"(?:the|its|which|some|or|it|below|either|perh|perhaps|prob|probably|ending|one to|an (?!on\b)|"
+    r"a (?!from|away|off|priv)[a-z]{3})\b(?!-)|an? (?!from|away|off|priv|on\b)[a-z]{3,}"
+)
+MEANING = re.compile(
+    r"also, |(?:the|to|he|it is) [a-z]|an [a-z]{3,}|a (?!from|away|off|priv)[a-z]{3,}"
+)
 
 
 def pick(segs, suffix):
@@ -159,7 +179,17 @@ def pick(segs, suffix):
                     )
                     if j == 0 and tag is not None and t.startswith(",") and not dial:
                         mark = "no-form"  # L., horsefly: same form as the headword, with only the meaning given
-                    if lang in ("Gr", "LGr"):
+                    if lang not in ("Gr", "LGr"):
+                        if (m := LEAD.match(s)) and (mark == "inherited" or m[0][:4] == "pref"):
+                            s = s[m.end() :]
+                        if s == "origin":  # of G. origin
+                            got = True
+                            continue
+                        if mark == "inherited" and REMARK.match(s):
+                            continue
+                        if mark == "explicit" and MEANING.match(s):
+                            mark = "no-form"
+                    else:
                         mark = mark if MARKED.search(s) else "missing"
                     out.append((n, role, WANT[lang], mark, s))
                     got = True

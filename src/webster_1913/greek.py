@@ -3,7 +3,7 @@
 Writes:
 
 - greek.tsv: one row for each distinct word, with what looks wrong
-- repaired.tsv: all etymologies (combined.tsv, and base.tsv for those of one edition only) with the
+- converted.tsv: all etymologies (combined.tsv, and base.tsv for those of one edition only) with the
   Greek in Greek letters. The column `doubtful` has the words to be checked against the page image
 
 A doubtful word is converted as it is written. It stays transliterated if a character is not in the
@@ -227,12 +227,12 @@ def read_suspects() -> dict[str, str]:
 def main() -> None:
     suspects = read_suspects()
     combined = {r[0]: r[2] for r in read_table("combined")}
-    found, where, repaired = collections.Counter(), {}, []
+    found, where, converted = collections.Counter(), {}, []
     for r in read_table("base"):
         text = combined.get(r[0], r[4])
         result, words = replace(text)
         doubtful = [w for w in words if w in suspects or problems(w) not in ([], ["th"])]
-        repaired.append((r[0], " ".join(dict.fromkeys(doubtful)) or "-", result))
+        converted.append((r[0], " ".join(dict.fromkeys(doubtful)) or "-", result))
         for start, end, language in find(text):
             word = text[start:end]
             found[word] += 1
@@ -250,9 +250,9 @@ def main() -> None:
         for w, n in sorted(found.items())
     ]
     write_table("greek", rows)
-    write_table("repaired", repaired)
-    n = sum(r[1] != "-" for r in repaired)
-    print(f"etymologies: {len(repaired)}; with doubtful words: {n}", file=sys.stderr)
+    write_table("converted", converted)
+    n = sum(r[1] != "-" for r in converted)
+    print(f"etymologies: {len(converted)}; with doubtful words: {n}", file=sys.stderr)
     count = collections.Counter(p for r in rows for p in r[3].split(" "))
     print(f"distinct words: {len(rows)}; occurrences: {found.total()}", file=sys.stderr)
     for name, c in count.most_common():

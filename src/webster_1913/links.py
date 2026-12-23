@@ -22,6 +22,13 @@ States:
 - no-headword: no headword has the spelling (including misprints, and titles of books taken for one)
 - no-word: no word is given (See the preceding word.)
 
+Roles:
+
+- reference: after See or cf., in a reference segment or in parentheses in another one (tri- (see Tri-))
+- derivation: the English word that the headword is said to come from (From Compose. A contraction
+  of Belive.). Only words that are headwords are taken: names of persons and places look the same
+- composition: a component that looks like an English word or affix
+
 Components in other languages (L. aggressus ...; ad + gradi) are ignored and get no row.
 """
 
@@ -30,7 +37,7 @@ import re
 import sys
 import unicodedata
 
-from webster_1913.segment import LANGS
+from webster_1913.segment import CF_TYPO, LANGS, SEE_TYPO
 from webster_1913.split import extract
 from webster_1913.tables import read_table, write_table
 from webster_1913.text import hide, show
@@ -131,9 +138,10 @@ def narrow(heads, ks, spec_pos, gloss, order):
 ORD = r"(?:(?P<o>\d|l)(?:\s?st|d|nd|rd|th|st)\.? )?"
 PS = r"(?:v\. ?[ti]\.(?: ?& ?[ti]\.)?|vb\. ?n\.|p\. ?p\.|p\. ?pr\.|p\. ?a\.|n\.|a\.|v\.|adv\.|prep\.|conj\.|interj\.|pron\.)"
 ITEM = re.compile(
-    rf"""{ORD}(?P<w>-?[A-ZÆŒ][\w'`-]*|-[a-z][\w-]*)(?P<g>(?:[ ](?!(?:and|or|cf)\b[ .])[^,;.()&A-Z]+)?)(?P<p>(?:,?[ ]?(?:the[ ])?{PS}(?:[ ]?(?:&|and)[ ]?{PS})*)?)"""
+    rf"""{ORD}(?P<w>-?[A-ZÆŒ][\w'`-]*|-[ ]?[a-z][\w-]*)(?P<g>(?:[ ](?!(?:and|or|cf)\b[ .])[^,;.()&A-Z]+)?)(?P<p>(?:,?[ ]?(?:the[ ])?{PS}(?:[ ]?(?:&|and)[ ]?{PS})*)?)"""
 )
-FIRST = re.compile(r"\b(?:See|see|[Cc][Ff])\b\.?,? ?(?:also |under )?")
+LABELS = rf"{LANGS}(?: ?(?:&|and|or|,) ?{LANGS})*"
+FIRST = re.compile(rf"\b(?:See|see|[Cc][Ff]|{SEE_TYPO}|{CF_TYPO})(?!\w)\.?,? ?(?:also |under )?")
 SKIP = {
     "I",
     "The",
@@ -159,8 +167,16 @@ SKIP = {
 }
 
 
+# Words after See that are no headwords referred to
+LOWER = {"the", "def", "also", "under", "last"}
+
+
 def expand(heads, w, rest):
     """Prefer the longer headword if there is one of two or three words (Blood money)."""
+    if w.endswith("-") and (m := re.match(r" ([A-Z][\w'-]*)", rest)):  # Bez- Antler
+        for f in w + m[1], w[:-1] + " " + m[1]:
+            if norm(f) in heads.index:
+                return f, rest[m.end() :]
     ws = re.findall(r"^(?: [\w'-]+){1,2}", rest)
     if ws:
         t = ws[0].split()
@@ -177,23 +193,35 @@ def refs(heads, t):
     body = re.sub(r'"[^"]*"', lambda m: " " * len(m.group()), t)
     # Only the sentences with See or cf., without explanations that follow (The hyacinth was fabled ...)
     for sent in re.finditer(
-        r"(?:(?<=^)|(?<=[.;,] )|(?<=and )|(?<=\())(?:and |but |also )*(?:See|see|[Cc][Ff])\b\.?,? ?.*?(?=\. (?!(?:See|[Cc]f)\b)[A-Z][a-z]+ [a-z]+ [a-z]|$)",
+        r"(?:(?<=^)|(?<=[.;,] )|(?<=and )|(?<=\())(?:and |but |also )*(?:See|see|[Cc][Ff]|"
+        rf"{SEE_TYPO}|{CF_TYPO})(?!\w)\.?,? ?"
+        r".*?(?=\. (?!(?:See|[Cc]f)\b)[A-Z][a-z]+ [a-z]+ [a-z]|$)",
         body,
     ):
         s = sent.group()
         s0 = FIRST.sub(lambda m: " " * len(m.group()), s)
         found = False
+        end = 0
+        m = re.match(r"\s*([a-z][\w'-]+-?)(?=, ?(?:and )?[-A-Z])", s0)  # See lesson, Legend
+        if m and norm(m[1]) in heads.index and m[1] not in LOWER:
+            out.append((m[1], m[1], "", "", None))
+            found = True
         for m in ITEM.finditer(s0):
-            w = m.group("w")
+            if m.start() < end:
+                continue
+            w = m.group("w").replace("- ", "-")
             first = (
                 not s0[: m.start()].strip(" .,;()").replace("and", "").replace("but", "").strip()
             )
-            if w in SKIP and not first or re.match(LANGS + r" ?[^\W\d_A-Z]", s0[m.start("w") :]):
+            if w in SKIP and not first or re.match(LABELS + r" ?[^\W\d_A-Z]", s0[m.start("w") :]):
                 continue
             w2, g = expand(heads, w, m.group("g"))
+            if w.endswith("-") and w2 == w:
+                w2, rest = expand(heads, w, s0[m.end() :])
+                end = len(s0) - len(rest) if w2 != w else 0
             out.append(
                 (
-                    s[m.start() : m.end()].strip(" ,;"),
+                    s[m.start() : max(end, m.end())].strip(" ,;"),
                     w2,
                     m.group("p").strip(" ,").replace("the ", ""),
                     g.strip(),
@@ -203,13 +231,65 @@ def refs(heads, t):
             found = True
         if not found:
             m = re.match(r"\s*([a-z][\w'-]+-?)", s0)  # See chemise
-            if (
-                m
-                and norm(m.group(1)) in heads.index
-                and m.group(1) not in ("the", "def", "also", "under", "last")
-            ):
+            if m and norm(m.group(1)) in heads.index and m.group(1) not in LOWER:
                 out.append((s[m.start(1) : m.end(1)], m.group(1), "", "", None))
                 found = True
+    return out
+
+
+ASIDE = re.compile(r"\((?:[^()]*?[ ;,])?((?:see|See|[Cc]f\.) [^()]*)")
+# From only at the start or after the number of a sense: elsewhere names of languages and places follow
+SOURCE = re.compile(
+    r"(?:(?:^|(?<=\d\. )|(?<=\d )|(?<=\d, ))(?:(?:[Pp]rob(?:ably|\.)|[Pp]erh(?:aps|\.)) )?"
+    r"(?:From|from|[Ff]r\.)|\b(?:contraction|corruption|variant|variation|abbreviation|abbrev\.|"
+    r"diminutive|dim\.|doublet|form|p\. ?p\.|p\. ?pr\.|imp\.|pl\.|superl\.|compar\.|corrupted|corrupt\.|"
+    r"contr\.|contracted|shortened|abbreviated)(?: form)? (?:of|fr\.|from)) (?:E\. )?(?="
+    + ORD
+    + r"[A-ZÆŒ])"
+)
+
+
+# Headwords that are names of languages, peoples, persons or places after From. All were read
+NAMES = set(
+    "American C Canarese Celtic Chinese Dutch Egyptian English Feeble French German Gascon God Hindi Hottentot Illinois "
+    "Indian Italian Jack Jean Job John Latin Law Lombard Major Malay Marie Mexican Moro Mr Mrs Natal Robin "
+    "Scotch Scottish Siamese Spanish Tamil Tur Valence".split()
+)
+
+
+# Labels of languages that LANGS does not know, or that lost their period
+LABEL_WORDS = set("Fr Ger Gr It LGr NPr Ot Per Pg Pr Sp".split())
+
+
+def asides(heads, t):
+    """Return the references in parentheses, as refs() does."""
+    # E. before an English word is no reference: (cf. E. Chief)
+    found = [x for m in ASIDE.finditer(t) for x in refs(heads, re.sub(r"\bE\. ", "", m[1]))]
+    # Often there are words of other languages here: (cf. Ger. er-, Sp & Pg. -caravia)
+    return [
+        x for x in found if x[1] not in LABEL_WORDS and (x[1][0] != "-" or find(heads, x[1])[1])
+    ]
+
+
+def sources(heads, t):
+    """Return the headwords that t gives as the source, as refs() does."""
+    out = []
+    for m in SOURCE.finditer(t):
+        rest = t[m.end() :]
+        x = ITEM.match(rest)
+        if (
+            not x
+            or re.match(rf"(?:{ORD})?{LANGS}", rest)
+            or re.match(r"[A-Z][\w']*\. ?[a-z]|[A-Z]\. ", rest)
+        ):
+            continue
+        if x["w"] in NAMES or re.match(r" [A-Z]", rest[x.end() :]):  # Joseph Henry
+            continue
+        w, g = expand(heads, x["w"], x["g"])
+        if norm(w) in heads.index:
+            out.append(
+                (x[0].strip(" ,;"), w, x["p"].strip(" ,").replace("the ", ""), g.strip(), x["o"])
+            )
     return out
 
 
@@ -280,25 +360,35 @@ def main(text: dict[tuple[str, str], str] | None = None) -> None:
     stat = collections.Counter()
     rows = []
     for i, n, role, t in read_table("segments"):
-        if role not in ("reference", "composition"):
-            continue
         t = hide(t)
-        items = [(*x, False) for x in refs(heads, t)] if role == "reference" else parts(heads, t)
+        if role == "reference":
+            items = [(role, *x, False) for x in refs(heads, t)]
+        else:
+            items = [(role, *x) for x in parts(heads, t)] if role == "composition" else []
+            items += [("reference", *x, False) for x in asides(heads, t)]
+            if role in ("origin", "composition"):
+                items += [("derivation", *x, False) for x in sources(heads, t)]
+        if not items and role not in ("reference", "composition"):
+            continue
         if not items:
             stat[role, "no-word" if role == "reference" else "(foreign components only)"] += 1
             if role == "reference":
                 rows.append((i, n, "1", role, show(t.strip()), "-", "-", "no-word", "-"))
             continue
-        for k, (raw, w, pos, gloss, order, pre) in enumerate(items, 1):
+        k = 0
+        for role, raw, w, pos, gloss, order, pre in items:
             f, ks = find(heads, w, pre)
             ks = [x for x in ks if i not in heads.rows[x][4].split(" | ")] or (
-                [] if role == "reference" else ks
+                ks if role == "composition" else []
             )
+            if role == "derivation" and not ks:
+                continue  # the name of a person or place that is the headword itself
             st, ks = (
                 narrow(heads, ks, pos, gloss, int(order.replace("l", "1")) if order else 0)
                 if ks
                 else ("no-headword", [])
             )
+            k += 1
             spec = "; ".join(x for x in (order and f"ordinal {order}", pos, gloss) if x)
             stat[role, st] += 1
             rows.append(
@@ -325,7 +415,7 @@ def main(text: dict[tuple[str, str], str] | None = None) -> None:
                 )
             )
     write_table("links", rows)
-    for role in ("reference", "composition"):
+    for role in ("reference", "derivation", "composition"):
         print(
             role + ": " + ", ".join(f"{st} {c}" for (r, st), c in stat.most_common() if r == role),
             file=sys.stderr,

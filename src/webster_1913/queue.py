@@ -6,7 +6,8 @@ Writes queue.tsv, one row for each place. Nothing is corrected here. The kinds:
   a run of them has one for each letter, and inside a word (h&?;tu) it is a letter
 - scan: the editions differ and neither could be chosen (review.tsv)
 - greek: a Greek word that is probably misprinted; it was converted as it is written
-- weak: decided by a rule whose results were not all read (vowel-lost-weak and cut-hole)
+- weak: decided by a rule whose results were not all read (vowel-lost-weak and cut-hole), and not
+  confirmed by #673 (stripped.tsv)
 - vowel: a word right after a language label without any vowel, so that one must have been lost in
   both editions without a mark
 
@@ -25,9 +26,9 @@ import sys
 
 from webster_1913 import greek
 from webster_1913.segment import LANGS
+from webster_1913.stripped import WEAK
 from webster_1913.tables import read_table, write_table
 
-WEAK = {"vowel-lost-weak", "cut-hole"}
 # not followed by a period, which would make it an abbreviation
 BARE = re.compile(rf"(?:{LANGS}) ([b-df-hj-np-tv-xzþð]{{2,}})(?![\w.'`^&-])")
 
@@ -48,8 +49,12 @@ def places(text: str) -> list[tuple[str, int, int]]:
 
 
 def main() -> None:
+    # weak words that #673 has too, or that it completed
+    settled = {(r[0], r[3]) for r in read_table("stripped") if r[2] not in ("known", "choice")}
     changes = collections.defaultdict(list)
     for i, _, _, source, rule, split, single, result in read_table("changes"):
+        if rule in WEAK and (i, result) in settled:
+            continue
         if rule in WEAK or source == "review":
             changes[i].append(("weak" if rule in WEAK else "scan", result, split, single))
     rows = []

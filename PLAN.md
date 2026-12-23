@@ -66,8 +66,10 @@ Webster gives.
 | `src/webster_1913/align.py`, `combine.py` | yes | Phase 2, steps 1 and 2: differences word by word, and the rules |
 | `tests/` | yes | Unit tests, and `compare_baseline.py` for the regression check |
 | `src/webster_1913/greek.py` | yes | The Greek transliteration: conversion and check (section 6) |
-| `sources/pg*.txt` | no | The 12 source texts |
+| `sources/pg*.txt` | no | The 13 source texts |
+| `work/stripped/` | no | The text of #673 without tags, written by `stripped` |
 | `work/analysis/decisions.tsv` | no | Decisions made by reading, applied by `combine` |
+| `src/webster_1913/stripped.py` | yes | #673 without its tags, used to complete the etymologies (section 5) |
 | `src/webster_1913/ranges.py` | yes | Phase 2, step 3: the place of each etymology in #29765 |
 | `work/analysis/single-ranges.tsv` | no | The 42 corrected ranges of section 5, with lines of the body |
 | `src/webster_1913/patch.py` | yes | Phase 2, steps 5 and 6: writing and applying the patch |
@@ -150,6 +152,34 @@ the others.
 - Other noise: `||` at the start of wrapped lines, page marks such as `<! p. 2 !>` inside a
   paragraph, and `+ - oid` for `+ -oid` at line breaks.
 
+### Tagged edition, #673
+
+- An earlier state of the split edition (version 0.4 of 1996), in one file with tags and with codes such as
+  `\'be` for ā. `fetch` downloads it; it has no `*** START` marker, so the whole file is hashed.
+- It is the same dictionary: of 111,288 headword paragraphs in the main part of the split edition, 2,691
+  have a headword that #673 lacks, and more than half of these are phrases. The 1913 supplement is missing.
+- **Terms.** Its header says that the field marks `<...>` are copyrighted, that the entries are in the public
+  domain, and "You are welcome to strip all the markup information". So `stripped` removes the tags
+  and compares only the text. Do not copy the tags, or the divisions that they make, into the data. If they show
+  a gap in the extraction, improve our own rules.
+- It has the vowels with a macron that the split edition lost without a mark. It has no Greek beyond
+  that of the split edition, and mostly less: `<?/` stands where that one has `&?;` or a transliteration.
+- `stripped` finds 52,313 of the 55,164 etymologies and completes them word by word. It writes
+  `repaired.tsv`, and a row in `stripped.tsv` for each word that a rule touched:
+
+| Rule | Words | |
+| :--- | ---: | :--- |
+| macron | 2,339 | taken over: `tacen` is *tācen* |
+| letter | 104 | taken over where a letter was lost without a mark: `dg` is *dāg* |
+| hole | 85 | `&?;` put where #673 marks a loss that nothing showed: `bh` is `bh&?;` |
+| filled | 22 | the letter for a `&?;` |
+| confirmed | 452 | words of the weak rules (section 7, phase 2) that #673 has too |
+| known | 359 | misprints of #673; nothing changes |
+| choice | 589 | open: `ask judge` lets a model choose between the readings |
+
+  In 2,338 of the 2,339 words with a macron, the split edition had lost the letter, and the plain one
+  came from #29765. Samples of each rule were read, not all words.
+
 ### Known results
 
 Numbers of the baseline, for regression checks:
@@ -212,10 +242,22 @@ difference is intended: 21 etymologies that follow a note on inflection or usage
 After any change to these modules, run the four commands in order (about one minute), and then:
 
 - `uv run python tests/compare_baseline.py`: compares with the baseline. The mapping from the
-  Japanese names to the English ones is in this script. Once the output is meant to differ, explain
-  every difference.
+  Japanese names to the English ones is in this script. The output is now meant to differ (see below);
+  the script knows how many rows do. When that changes, read the differences (`--all`), explain them, and
+  correct the numbers.
 - `uv run python -m unittest discover -s tests`: the awkward cases of section 5, and checks of the
   generated tables.
+
+Changes of the rules since the port, after a comparison with the tags of #673 had shown the gaps:
+
+- `links`: references in parentheses (`tri- (see Tri-)`), with ordinals (`cf. 3d Bend`), in small letters, and
+  after misprints (`Srr`, `Sf.`); a new role *derivation* for the English source (`From Compose.`, `A
+  contraction of Belive.`). All 1,000 or so derivations were looked through while the rule was written; names of
+  languages, persons and places were taken out, but some may be left.
+- `langs`: `pref.`, `the root of` and the like are no longer part of the form, and remarks (`the same source
+  as`) are not taken for forms.
+- `split`: `Scot. hommelin.` and `Prov. E. scare scraggy.` are etymologies, `Canada` and `A child's word.` are
+  not. 23 etymologies were found and 10 notes dropped; the patch and `queue.tsv` did not change.
 
 Names: the columns are in `HEADERS` in `tables.py`, and the values are described in the docstring of
 the module that writes them. In `links.tsv`, the ordinal of a reference is written `ordinal 2`, and
@@ -293,7 +335,7 @@ maintainer approved Claude's proposals (`mrsta` is written `mṛta`).
 The open ones keep the text of #29765 until the page images have been read (`review.tsv`, source `scan`
 in the decisions).
 
-The Greek is converted: `greek` writes `repaired.tsv`, all 55,172 etymologies with Greek letters.
+The Greek is converted: `greek` writes `converted.tsv`, all 55,164 etymologies with Greek letters.
 Doubtful words (section 6) are converted as they are written, and named in a column of that file (101
 etymologies). A word stays transliterated if a character or the place of a mark is not in the
 notation (``bak`tron``, ``mo^ros``). The untypical entities `&ocit;`, `&amc;` and `&onac;` stay too.
@@ -303,7 +345,7 @@ checked to give the text that the comparison used, except where `work/analysis/s
 and no two places overlap. 4,844 places have no closing bracket, so the patch has to add one. In
 *dumpy* the place covers only the first of two numbered parts, but `repaired.tsv` has both.
 
-Step 4 is done. 478 etymologies seemed to be only in the split edition. Claude looked up each of them in
+Step 4 is done. 470 etymologies seem to be only in the split edition. Claude looked up each of them in
 #29765, and nearly all that belong to an entry there turned out to be there, unmarked, in the middle of
 an entry, or at a headword spelled otherwise. `work/analysis/split-only.tsv` has a verdict for each:
 
@@ -311,7 +353,7 @@ an entry, or at a headword spelled otherwise. `work/analysis/split-only.tsv` has
 | :--- | ---: | :--- |
 | absent | 222 | #29765 lacks the entry (206 are from the supplement, #670); nothing is inserted |
 | present | 139 | stands in #29765, nothing to repair |
-| note | 85 | not an etymology: a note on usage, or part of the definition |
+| note | 77 | not an etymology: a note on usage, or part of the definition |
 | placed | 20 | stands in #29765 with damage, or is lost there; repaired through `extra-places.tsv` |
 | paired | 12 | belongs to a headword spelled otherwise (`EPICARICAN` for *epicaridan*) |
 
@@ -324,8 +366,8 @@ repaired are in `extra-places.tsv`. That file also protects places that the gene
 in *foe* and *pyroxyle* the bracket was closed too early, and in *frampel* and *shackle* the etymology is
 the second bracket.
 
-Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 13,625 places
-are changed, and the body grows from 973,878 to 978,714 lines, because lines are broken at 71
+Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 14,463 places
+are changed, and the body grows from 973,878 to 978,719 lines, because lines are broken at 71
 characters as before. `apply` writes a patched copy. Checked:
 
 - the result has the expected hash, and GNU `patch` gives the same body
@@ -339,14 +381,16 @@ The rows of the evidence name the sources and rules of an etymology, not of each
 
 Weak points:
 
+The first two were 857 words; #673 confirms or completes 788 of them, and the others are in `queue.tsv`.
+
 - `vowel-lost-weak` (405): #29765 has a further vowel, but the word of the split edition looks complete.
 - `cut-hole` (452): a hole is assumed if the consonants around the break occur in fewer than three
   other words. A sample of 120 was read and showed nothing implausible; the others were not read.
 - Vowels missing from both editions, or in text that only the split edition has, are not marked
   (`Goth. blþ`). At least 79 words right after a language label have no vowel at all; the others have
   not been counted. They need the scan.
-- In 4 etymologies the split edition was paired by another headword or a note, so that #29765 is kept
-  with its gaps (`banister`, `ratten`, `stet`, `kin#2`; item `*` in the decisions). For `shackle` it
+- In 3 etymologies the split edition was paired by another headword or a note, so that #29765 is kept
+  with its gaps (`banister`, `stet`, `kin#2`; item `*` in the decisions). For `shackle` it
   is the other way round.
 
 Found on the way:
@@ -371,23 +415,23 @@ files only point at places: `work/analysis/split-only.tsv` names notes that are 
 that stand in #29765 without `Etym:`. The kinds of `etymologies.tsv` are entry, sense, phrase and note
 (see `tsv.py`). The IDs are numbered anew and do not match those of `work/tables/`.
 
-`tests/compare_patched.py` looks up each of the 55,172 etymologies of phase 1, as repaired:
+`tests/compare_patched.py` looks up each of the 55,164 etymologies of phase 1, as repaired:
 
 | Result | Count |
 | :--- | ---: |
-| found with the same text, or with other spaces | 54,834 |
+| found with the same text, or with other spaces | 54,836 |
 | not in #29765 (absent in `split-only.tsv`) | 221 |
-| notes that are not extracted | 83 |
+| notes that are not extracted | 75 |
 | the entry has another ID, or the text of its counterpart (paired) | 23 |
-| listed by the script | 11 |
+| listed by the script | 9 |
 
-The 11: in 6 of them #29765 has fuller words than the split edition (*guicowar*, *sear*); 4 stand in a phrase
+The 9: in 4 of them the text differs between the editions (*guicowar*, *sear*); 4 stand in a phrase
 or headword paragraph without `Etym:` (*congé d'élire*, *tabes dorsalis*, *jet d'eau*, *very's*); one is
 only a root number (*skayles*).
 
-113,521 headwords are extracted, against 116,423 in phase 1, which added those of the split edition.
-In `langs.tsv` the numbers of etymologies hardly change: L 18,494 to 18,545, Gr 8,546 to 8,519, G 2,648 to
-2,646. The Greek form is still missing in 10,550 rows; that is phase 4.
+113,521 headwords are extracted, against 116,402 in phase 1, which added those of the split edition.
+In `langs.tsv` the numbers of etymologies hardly change: L 18,493 to 18,544, Gr 8,546 to 8,519, G 2,646 to
+2,644. The Greek form is still missing in 10,550 rows; that is phase 4.
 
 ### Phase 4: fill in the Greek, second patch
 
@@ -397,10 +441,10 @@ includes the weak rules of phase 2. The input is `work/tables/queue.tsv`, writte
 
 | Kind | Places | Meaning |
 | :--- | ---: | :--- |
-| hole | 14,931 | a word with `&?;` in it, or a missing word |
-| weak | 857 | decided by `vowel-lost-weak` or `cut-hole`, not all read |
+| hole | 14,993 | a word with `&?;` in it, or a missing word |
+| weak | 69 | decided by `vowel-lost-weak` or `cut-hole`, and not confirmed by #673 |
 | greek | 110 | Greek that is probably misprinted |
-| vowel | 73 | no vowel in the word after a language label |
+| vowel | 44 | no vowel in the word after a language label |
 | scan | 29 | neither edition could be chosen |
 
 The first patch contains the weak ones as the rules decided them.
@@ -409,11 +453,12 @@ Keep this as a separate patch, with the evidence recorded for each word (model, 
 it is less certain than the first.
 
 The script is `ask`; it uses `llm7shi`, and the model is named with a vendor prefix (`ollama:NAME`,
-`llama.cpp:NAME`, `openai:NAME@URL`). First `ask measure` for each model, then `ask run` with the best
-one, or with two to compare them:
+`llama.cpp:NAME`, `openai:NAME@URL`). First `ask measure` for each model, then `ask judge`, then
+`ask run` with the best one, or with two to compare them:
 
 ```sh
 uv run webster-1913 ask measure -m MODEL
+uv run webster-1913 ask judge -m MODEL
 uv run webster-1913 ask run -m MODEL
 ```
 
@@ -424,7 +469,16 @@ checked for their form there.
 
 The answers of the models stay in `work/` and are not committed. Only the final result is: the outputs
 compared and put in order, one row for each adopted answer with its model, in a file under `data/`.
-**Next:** when the answers exist, compare them, decide with the maintainer which ones to adopt, write that
+
+`judge` shows the 589 open words of `stripped.tsv` one by one, with the readings to choose from; an answer
+that is not among them does not fit. Its results have to be taken into `repaired.tsv` before `run`, because
+they change the questions. Adopt a reading other than the present one only if two models agree on it.
+
+Measured with 300 etymologies before #673 was used (exact words, letters, vowels):
+deepseek-v4.1-flash-1214 89%, 92%, 92%; mistral-5-flash 83%, 78%, 79%; where both give the same answer, 96%,
+96%, 98% of these are right. The text now has more macrons, so `measure` draws other etymologies than then.
+
+**Next:** when the answers of `judge` exist, compare them and add the adopted ones; then `run`. When its answers exist, compare them, decide with the maintainer which ones to adopt, write that
 file, and make the second patch from it.
 
 Rules agreed for this:

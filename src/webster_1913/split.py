@@ -61,11 +61,15 @@ def fix(s, vol):
 # Notes on usage, inflection or spelling. A note with a sign of an etymology in it is not a note
 SIGN = re.compile(
     r"\+|\bfr\.|\bfrom\b|\bSee\b|\b[Cc]f\.|\b[Aa]kin\b|\b[Cc]orrupt|\b[Cc]ontr|\b[Pp]rob|\b[Pp]erh|\bp\. ?p\. of\b|\b(?:AS|OE|OF|F|L|LL|NL|Gr|G|D|It|Sp|Pg|Icel|Sw|Dan|Skr|Ar|Heb|Per|Hind|Turk|Russ|Gael|Ir|W)\.(?! ?S\.)"
+    # Scot. hommelin. and Prov. E. scare scraggy., but not Scot. & Prov. Eng.
+    r"|\bof (?:uncertain|unknown|obscure) origin"
+    r"|^(?:Scot|Prov\. E|Prov\. Eng)\.;?,? (?!(?:and|or|also|dial|obs|for|in|usually|often)\b)[a-z]{2}"
 )
 USAGE = re.compile(
     r"(?:R|Obs\w*|Australia\w*|Arch|Law|Turkey|[\w']+ [Cc]ant|prov|Low|Vulgar|Recent|Modern|Rare|Familiar|Ludicrous|Joc\w*|Hum\w*|Poet\w*|Coll\w*|Archaic|Illiterate|Slang|Cant|Naut|Eng|England|Eng\. Univ|Scot|India|Irish|Ireland|Local|"
     r"Prov\w*|Prev\. Eng|Pov\. Eng|Dial\w*|Old|Western|Southern|Northern|New Eng\w*|Political|Sailors?'?s?'?|Newspaper|Ref\. spelling|Thieves'?|College|Univ\w*|Stock|Theat\w*|"
-    r"Webster|1913|Mostly|Chiefly|Usually|Commonly|Disused|Used|Spell\w*|Spelt|Also|Written|Often|Sometimes|Formerly|A Latinism|A Gallicism|An Americanism|U\. ?S|Pl\.|Not |Now |Rarely|Little used|More |In sense)\b.*",
+    r"Webster|1913|Mostly|Chiefly|Usually|Commonly|Disused|Used|Spell\w*|Spelt|Also|Written|Often|Sometimes|Formerly|A Latinism|A Gallicism|An Americanism|U\. ?S|Pl\.|Not |Now |Rarely|Little used|More |In sense)\b.*|"
+    r"(?:Canada|Canadian, &.*|Burmah|Scotch|Orkney Islands|A (?:dialectic|child's) word\b.*|A term of opprobrium.*)\.?\Z",
     re.S,
 )
 FORMS = re.compile(
@@ -207,14 +211,16 @@ def head(t):
     return "; ".join(w[:1].lower() + w[1:] for w in re.split(r", (?=[A-ZÀ-ÞŒ])", f))
 
 
-def extract():
+def extract(source=None):
     """Return (heads [(position, spelling, [paragraph])], etymologies [(position, order, spelling, etymology)]).
+
+    `source` gives the paragraphs like paras(), for another text typed in the same form.
 
     A position is the volume (3 digits) followed by the line of the body (5 digits).
     """
     heads, etyms = [], []
     cur = None
-    for vol, at, t in paras():
+    for vol, at, t in source or paras():
         at = f"{vol}{at:05}"
         f = head(t)
         if f:

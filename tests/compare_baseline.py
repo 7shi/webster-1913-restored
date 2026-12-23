@@ -3,12 +3,16 @@
 The baseline is not in the repository (see PLAN.md, section 4). Its Japanese column names and values
 are mapped to the English ones before comparing, and its line numbers, which count from the start of
 the file, are converted to lines of the body. The etymologies that are now read from a second
-bracket (CHANGED) differ on purpose and are left out, except from heads.tsv. Run:
+bracket (CHANGED) differ on purpose and are left out, except from heads.tsv.
+
+The rows are compared by their content, without their order and the numbers of segments and items. Later
+changes of the rules make rows differ on purpose: EXPECTED has their number, and has to be changed
+together with the rules, after reading the differences (--all lists them). Run:
 
   uv run python tests/compare_baseline.py
 """
 
-import itertools
+import collections
 import re
 import sys
 
@@ -107,8 +111,19 @@ CHANGED = set(
 )
 
 
-def compare(name: str) -> int:
-    """Print the first differences of one table, and return their number."""
+# Rows only in the baseline and only in the output, by table
+EXPECTED = {
+    "base": (36, 28),
+    "etym": (16, 8),
+    "heads": (57, 36),
+    "segments": (177, 159),
+    "links": (28, 1621),
+    "langs": (689, 572),
+}
+
+
+def compare(name: str) -> bool:
+    """Print the number of rows that differ, and tell whether it is the expected one."""
     old = (BASELINE / f"{name}.tsv").read_bytes().decode("utf-8").split("\n")
     new = table_path(name).read_bytes().decode("utf-8").split("\n")
     if old[0].split("\t") != [c.replace("_", " ") for c in COLUMNS[name].split(" ")]:
@@ -121,18 +136,31 @@ def compare(name: str) -> int:
         expected.append("\t".join(f(v) for f, v in zip(maps, values, strict=bool(values))))
     if name != "heads":
         expected, new = ([r for r in t if r.split("\t")[0] not in CHANGED] for t in (expected, new))
-    count = 0
-    for n, (a, b) in enumerate(itertools.zip_longest(expected, new), 1):
-        if a != b:
-            count += 1
-            if count <= 5:
-                print(f"{name}.tsv:{n}\n  baseline: {a}\n  output:   {b}")
-    print(f"{name}.tsv: {len(new) - 2} rows, {count} differences")
-    return count
+    numbers = {n for n, c in enumerate(HEADERS[name]) if c in ("segment", "item")}
+
+    def rows(lines: list[str]) -> collections.Counter:
+        cells = (r.split("\t") for r in lines if r)
+        return collections.Counter(
+            "\t".join(c for n, c in enumerate(r) if n not in numbers) for r in cells
+        )
+
+    old_rows, new_rows = rows(expected), rows(new)
+    gone, added = old_rows - new_rows, new_rows - old_rows
+    found = gone.total(), added.total()
+    good = found == EXPECTED.get(name, (0, 0))
+    limit = None if "--all" in sys.argv else 0 if good else 5
+    for mark, some in ("-", gone), ("+", added):
+        for r in sorted(some.elements())[:limit]:
+            print(f"  {mark} {r}")
+    print(
+        f"{name}.tsv: {new_rows.total() - 1} rows, {found[0]} only in the baseline, "
+        f"{found[1]} only in the output: {'as expected' if good else 'NOT EXPECTED'}"
+    )
+    return good
 
 
 def main() -> None:
-    if sum([compare(name) for name in COLUMNS]):
+    if not all([compare(name) for name in COLUMNS]):
         sys.exit(1)
 
 

@@ -29,10 +29,14 @@ from webster_1913.text import hide, show
 
 QUAL = r"(?:(?:and|but|also|both|probably|prob\.|perhaps|perh\.|possibly|orig\.|originally|further|ultimately|properly|itself|all|or|is|are|word is|the word is),? ){0,4}"
 LANGS = r"(?:(?:AS|OE|ME|O?F|NF|G|D|OD|O?HG|MHG|OHG|LG|OLG|Icel|O?Sw|O?Dan|Norw|Goth|OS|OFries|Fries|Fris|It|O?Sp|O?Pg|Pr|Skr|Per|Pers|Ar|Heb|Hind|Turk|Russ|O?Ir|Gael|W|Corn|Armor|Arm|Celt|Scand|Chin|Jap|Malay|L|LL|NL|ML|OL|Gr|NGr|LGr|OSlav|Lith|Pol|E|Prov|Scot|CF|Zend|Hung|Bohem|Syr|Amer)\.|Scot\b)"
+# See and cf. as they are misprinted (Srr Fair, Sf. Stake). The text is not corrected
+SEE_TYPO = r"(?:Srr|SEe|Seee|Sae|Dee)"
+CF_TYPO = r"(?:[SG]f|Cg)\."
+ORDINAL = r"(?:\d|l)(?:\s?st|d|nd|rd|th)\.?"
 MARK = re.compile(
     rf"""(?P<k>{QUAL}(?:[Aa]kin|[Aa]llied|[Rr]elated|[Cc]ognate)\b(?=[ ,.])|{QUAL}[Tt]he same word as)
-  |(?P<s>(?:and )?\bSee\b\.?|(?:and )?\bsee\b(?= (?:also |under |the |\d+(?:st|d|nd|rd|th) )?[-A-ZÆŒ]))
-  |(?P<c>{QUAL}\b(?:[Cc][Ff]\.,?|[Cc]f\b,?))
+  |(?P<s>(?:and )?\bSee\b\.?|\b{SEE_TYPO}(?= [A-Z])|(?:and )?\bsee\b(?= (?:also |under |the |\d+(?:st|d|nd|rd|th) )?[-A-ZÆŒ]))
+  |(?P<c>{QUAL}\b(?:[Cc][Ff]\.,?|[Cc]f\b,?)|\b{CF_TYPO}(?=\ [A-Z]))
   |(?P<o>(?<=; )(?:all|both|the whole) (?:(?:prob\.|perh\.|probably|perhaps) )?(?:fr\.|from|of)(?= ))
   |(?P<n>(?:-- )?(?:so|So) (?:called|named)\b|(?:(?<=^)|(?<=[;:.,] ))(?:[Nn]amed|[Cc]alled) (?:after|from|for|in)\b|\bin allusion\b|\*\d+|√ ?\d|\bsq\. ?root)""".replace(
         "\n  |", "|"
@@ -71,7 +75,8 @@ def segment(x):
                 or re.match(r"[A-Z][A-Za-z]{0,6}\. ?[a-zà-ÿ]", rest)
                 or re.match(NODOT, rest)
             )
-            ref = re.match(r"[-A-ZÆŒ]", rest) and not lang
+            # also with an ordinal: cf. 3d Bend
+            ref = re.match(rf"(?:{ORDINAL} (?:& {ORDINAL} )?)?[-A-ZÆŒ]", rest) and not lang
             r = "reference" if ref else "comparison"
         else:
             r = (

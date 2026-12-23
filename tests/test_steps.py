@@ -99,6 +99,22 @@ class Langs(unittest.TestCase):
     def test_english_components_and_references_get_no_language(self):
         self.assertEqual(pick("Titanium + -ferous. See Bench.", {"-ferous"}), [])
 
+    def test_remarks_are_no_forms(self):
+        self.assertEqual(
+            pick("L. adjacere; pref. ad- to + the root of jacere to lie."),
+            [
+                ("origin", "L", "explicit", "adjacere"),
+                ("composition", "L", "inherited", "ad- to"),
+                ("composition", "L", "inherited", "jacere to lie"),
+            ],
+        )
+        self.assertEqual(
+            [x[2:] for x in pick("L. natio, from the same root as.")], [("explicit", "natio")]
+        )
+        self.assertEqual(
+            [x[2:] for x in pick("LL., also, a convent.")], [("no-form", "also, a convent")]
+        )
+
 
 class Links(unittest.TestCase):
     def setUp(self):
@@ -128,6 +144,41 @@ class Links(unittest.TestCase):
 
     def test_no_word(self):
         self.assertEqual(links.refs(self.heads, "See the preceding word."), [])
+
+    def words(self, found):
+        return [(x[1], x[2], x[4]) for x in found]
+
+    def test_misprints_ordinals_and_small_letters(self):
+        self.assertEqual(
+            self.words(links.refs(self.heads, "Srr Light, a.")), [("Light", "a.", None)]
+        )
+        self.assertEqual(
+            self.words(links.refs(self.heads, "See light, Bench.")),
+            [("light", "", None), ("Bench", "", None)],
+        )
+        self.assertEqual(self.words(links.refs(self.heads, "See - ish."))[0][0], "-ish")
+
+    def test_references_in_parentheses(self):
+        found = links.asides(self.heads, "L. lux (see Light, n.) + -fer (cf. It. & Sp. luz)")
+        self.assertEqual(self.words(found), [("Light", "n.", None)])
+        found = links.asides(self.heads, "of the same root (cf. E. Bench)")
+        self.assertEqual(self.words(found), [("Bench", "", None)])
+
+    def test_source(self):
+        def sources(text):
+            return self.words(links.sources(self.heads, text))
+
+        self.assertEqual(sources("From 2d Light not heavy."), [("Light", "", "2")])
+        self.assertEqual(sources("A contraction of Bench."), [("Bench", "", None)])
+        self.assertEqual(sources("p. p. of Light, v. t."), [("Light", "v. t.", None)])
+        # not a language, a person, a word after another language, or a word that is no headword
+        for text in (
+            "From G. licht.",
+            "From Light Brown, a man.",
+            "NL., fr. Bench.",
+            "From Nothing.",
+        ):
+            self.assertEqual(sources(text), [], text)
 
     def test_components_of_other_languages_are_ignored(self):
         self.assertEqual(links.parts(self.heads, "ad + gradi to step"), [])
