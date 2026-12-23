@@ -58,6 +58,7 @@ Webster gives.
 
 | Path | In git | Content |
 | :--- | :--- | :--- |
+| `data/` | yes | The results. `head` and `n`, the number among the entries with the same headword, name an entry |
 | `src/webster_1913/sources.py` | yes | Source texts: URLs, pinned hashes, fetch, verify |
 | `src/webster_1913/cli.py` | yes | Command line entry point |
 | `src/webster_1913/text.py`, `tables.py` | yes | Shared helpers: loading and paragraphs, TSV files |
@@ -69,6 +70,9 @@ Webster gives.
 | `sources/pg*.txt` | no | The 13 source texts |
 | `work/stripped/` | no | The text of #673 without tags, written by `stripped` |
 | `work/analysis/decisions.tsv` | no | Decisions made by reading, applied by `combine` |
+| `work/analysis/readings.tsv` | no | Readings chosen by two models, applied by `stripped` |
+| `work/analysis/scan-readings.tsv` | no | Readings taken from page images of the scan, applied by `stripped` |
+| `src/webster_1913/adopt.py` | yes | Phase 4: which answers of `ask judge` are adopted |
 | `src/webster_1913/stripped.py` | yes | #673 without its tags, used to complete the etymologies (section 5) |
 | `src/webster_1913/ranges.py` | yes | Phase 2, step 3: the place of each etymology in #29765 |
 | `work/analysis/single-ranges.tsv` | no | The 42 corrected ranges of section 5, with lines of the body |
@@ -156,6 +160,8 @@ the others.
 
 - An earlier state of the split edition (version 0.4 of 1996), in one file with tags and with codes such as
   `\'be` for ā. `fetch` downloads it; it has no `*** START` marker, so the whole file is hashed.
+- Its header does not name the printing. It seems to be the same typing as the split edition, before the
+  supplement was added, so its lack of a supplement does not make it the edition of 1898.
 - It is the same dictionary: of 111,288 headword paragraphs in the main part of the split edition, 2,691
   have a headword that #673 lacks, and more than half of these are phrases. The 1913 supplement is missing.
 - **Terms.** Its header says that the field marks `<...>` are copyrighted, that the entries are in the public
@@ -164,18 +170,19 @@ the others.
   a gap in the extraction, improve our own rules.
 - It has the vowels with a macron that the split edition lost without a mark. It has no Greek beyond
   that of the split edition, and mostly less: `<?/` stands where that one has `&?;` or a transliteration.
-- `stripped` finds 52,313 of the 55,164 etymologies and completes them word by word. It writes
+- `stripped` finds 52,280 of the 55,164 etymologies and completes them word by word. It writes
   `repaired.tsv`, and a row in `stripped.tsv` for each word that a rule touched:
 
 | Rule | Words | |
 | :--- | ---: | :--- |
 | macron | 2,339 | taken over: `tacen` is *tācen* |
-| letter | 104 | taken over where a letter was lost without a mark: `dg` is *dāg* |
+| letter | 103 | taken over where a letter was lost without a mark: `dg` is *dāg* |
 | hole | 85 | `&?;` put where #673 marks a loss that nothing showed: `bh` is `bh&?;` |
 | filled | 22 | the letter for a `&?;` |
 | confirmed | 452 | words of the weak rules (section 7, phase 2) that #673 has too |
-| known | 359 | misprints of #673; nothing changes |
-| choice | 589 | open: `ask judge` lets a model choose between the readings |
+| known | 356 | misprints of #673; nothing changes |
+| reading | 84 | the reading that two models chose (69, `work/analysis/readings.tsv`) or that the scan has (15, `work/analysis/scan-readings.tsv`) |
+| choice | 497 | nothing changes: both models kept the word, or their other reading was rejected |
 
   In 2,338 of the 2,339 words with a macron, the split edition had lost the letter, and the plain one
   came from #29765. Samples of each rule were read, not all words.
@@ -317,7 +324,7 @@ with its source and rule), `review.tsv` and `combined.tsv`. The maintainer agree
 - where a letter must be missing from both editions without a mark, put `&?;` there (`lj&?;ga`), with
   the source `inferred`
 
-What the rules left open was decided in `work/analysis/decisions.tsv` (1,964 rows: 5 stand for a whole
+What the rules left open was decided in `work/analysis/decisions.tsv` (1,963 rows: 5 stand for a whole
 etymology). Claude read the differences in context and decided them with a default for each kind of
 difference and exceptions where the context showed otherwise. Each row has a reason, often only that of
 its kind. There was no second reading. Only texts of the two editions were chosen, or `&?;`
@@ -366,8 +373,8 @@ repaired are in `extra-places.tsv`. That file also protects places that the gene
 in *foe* and *pyroxyle* the bracket was closed too early, and in *frampel* and *shackle* the etymology is
 the second bracket.
 
-Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 14,463 places
-are changed, and the body grows from 973,878 to 978,719 lines, because lines are broken at 71
+Steps 5 and 6 are done. `patch` writes `patches/editions.patch` and `patches/editions.tsv`: 14,473 places
+are changed, and the body grows from 973,878 to 978,720 lines, because lines are broken at 71
 characters as before. `apply` writes a patched copy. Checked:
 
 - the result has the expected hash, and GNU `patch` gives the same body
@@ -381,7 +388,7 @@ The rows of the evidence name the sources and rules of an etymology, not of each
 
 Weak points:
 
-The first two were 857 words; #673 confirms or completes 788 of them, and the others are in `queue.tsv`.
+The first two were 857 words; #673 confirms or completes 792 of them, and the others are in `queue.tsv`.
 
 - `vowel-lost-weak` (405): #29765 has a further vowel, but the word of the split edition looks complete.
 - `cut-hole` (452): a hole is assumed if the consonants around the break occur in fewer than three
@@ -441,10 +448,10 @@ includes the weak rules of phase 2. The input is `work/tables/queue.tsv`, writte
 
 | Kind | Places | Meaning |
 | :--- | ---: | :--- |
-| hole | 14,993 | a word with `&?;` in it, or a missing word |
-| weak | 69 | decided by `vowel-lost-weak` or `cut-hole`, and not confirmed by #673 |
+| hole | 15,041 | a word with `&?;` in it, or a missing word |
+| weak | 65 | decided by `vowel-lost-weak` or `cut-hole`, and not confirmed by #673 |
 | greek | 110 | Greek that is probably misprinted |
-| vowel | 44 | no vowel in the word after a language label |
+| vowel | 29 | no vowel in the word after a language label |
 | scan | 29 | neither edition could be chosen |
 
 The first patch contains the weak ones as the rules decided them.
@@ -470,15 +477,32 @@ checked for their form there.
 The answers of the models stay in `work/` and are not committed. Only the final result is: the outputs
 compared and put in order, one row for each adopted answer with its model, in a file under `data/`.
 
-`judge` shows the 589 open words of `stripped.tsv` one by one, with the readings to choose from; an answer
-that is not among them does not fit. Its results have to be taken into `repaired.tsv` before `run`, because
-they change the questions. Adopt a reading other than the present one only if two models agree on it.
+`judge` is done. It showed 589 open words of `stripped.tsv` one by one, with the readings to choose from.
+deepseek-v4.1-flash-1214 and mistral-5-flash agreed on another reading in 82 places. `adopt` takes 66 of them
+(69 words), those that only add a lost letter, a mark or a `&?;`. The others contradict the letters that
+stand here. Seven of those were looked up in the text of the scan, and in **all seven the models were
+wrong together** (`canfora`, `hadok`, `hongien`, `augmented`, `slick`, `fimfzuc`, `kauf` are printed). So
+the agreement of two models is no proof; compare with the scan where its text can be read.
+
+The models disagreed in 40 places. These were looked up in the scan, in its text or on the page images:
+
+| Printed | Places |
+| :--- | ---: |
+| the word that stood here | 23 |
+| the other reading, chosen by deepseek | 9 |
+| the other reading, chosen by mistral | 3 |
+| neither (`hājjī`, `khshatrapāvan`) | 2 |
+| not found, or not in the main part (*lieutenant*, *reave*, *wigwag*) | 3 |
+
+The 14 words that change, and `yĕhōvih` in the same entry, which both models had left as `yêhovih`, are in
+`work/analysis/scan-readings.tsv` as they are printed, with the image. The images are sharp enough to read macrons, dots
+below and ȝ. The page index of the OCR text is one ahead of the image number (entry 938 is `n937`).
 
 Measured with 300 etymologies before #673 was used (exact words, letters, vowels):
 deepseek-v4.1-flash-1214 89%, 92%, 92%; mistral-5-flash 83%, 78%, 79%; where both give the same answer, 96%,
 96%, 98% of these are right. The text now has more macrons, so `measure` draws other etymologies than then.
 
-**Next:** when the answers of `judge` exist, compare them and add the adopted ones; then `run`. When its answers exist, compare them, decide with the maintainer which ones to adopt, write that
+**Next:** `run` with both models. When its answers exist, compare them, decide with the maintainer which ones to adopt, write that
 file, and make the second patch from it.
 
 Rules agreed for this:
@@ -496,8 +520,12 @@ Scans on archive.org:
 - `webstersinternat00port` is the International edition dated 1898: public, 350 ppi, 2,210 images,
   sharp enough to read breathings and accents. Single pages are at
   `https://archive.org/download/webstersinternat00port/page/n1227.jpg` (about 2.4 MB; this one has
-  *polygraph*). It is **not** the 1913 printing. Only *polygraph* has been compared, so check more
-  entries, and expect the words of the 1913 supplement to be absent.
+  *polygraph*). It is **not** the 1913 printing, but both have the main part of the revision of 1890. Of
+  1,500 passages from the main part of the split edition, 74.2% are in its OCR text letter by letter (40
+  letters each, so misread letters count as absent), and 0.8% of 1,500 from the supplement of 1913. Of
+  3,105 definitions of #673 found there, 2,988 stand on the page that #673 gives. So the main part seems to
+  be printed from the same setting; small corrections before 1913 are possible. Words of the supplement
+  cannot be checked in it.
 - To find the page of a word, use `webstersinternat00port_hocr_searchtext.txt.gz` with
   `webstersinternat00port_hocr_pageindex.json.gz` from the same item (14 MB together).
 - The actual 1913 edition, `rbanms.webstersrevisedu0000noah`, is restricted to lending and returns

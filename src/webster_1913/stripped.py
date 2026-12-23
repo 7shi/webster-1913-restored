@@ -22,6 +22,7 @@ They apply only if the two words can be combined in exactly one way (`combined`)
 - known: the word here is common in the etymologies and the other one is not, or it is a label (Gr, gr),
   or it has a þ for a p, so nothing changes
 - choice: open. The column options has the readings, from which a model has to choose
+- reading: such a word, with the reading that the models chose or the scan has (see adopt.py)
 - confirmed: a word that a weak rule of combine.py had made, and that #673 has too
 """
 
@@ -33,11 +34,12 @@ import sys
 import unicodedata
 
 from webster_1913 import greek, sources
+from webster_1913.adopt import read_readings
 from webster_1913.combine import LABEL, Vocabulary
 from webster_1913.sources import ROOT
 from webster_1913.split import extract, norm
 from webster_1913.tables import read_table, write_table
-from webster_1913.text import HOLE_MARK, hide, paragraphs, show
+from webster_1913.text import HOLE_MARK, hide, load_text, paragraphs, show
 
 TARGET = ROOT / "work" / "stripped" / "pg673.txt"
 # Rules of combine.py whose results were not all read
@@ -150,6 +152,8 @@ def plain(w: str) -> str:
 
 
 HOLE = hide(HOLE_MARK)
+# The heading of the supplement in the last file of the split edition
+SUPPLEMENT = "670", "New Words"
 CHANGING = ("macron", "letter", "filled", "hole")
 Reading = tuple[str, frozenset[str]]
 
@@ -268,6 +272,18 @@ def confirms(ours: str, theirs: str) -> bool:
     )
 
 
+def supplement() -> set[str]:
+    """Return the IDs of the etymologies from the supplement of 1913, which #673 lacks."""
+    ebook, heading = SUPPLEMENT
+    lines = load_text(ebook)
+    first = next(n for n, x in enumerate(lines, 1) if x.startswith("====") and heading in x)
+    return {
+        r[0]
+        for r in read_table("base")
+        if r[2] == "split" and r[1].startswith(ebook) and int(r[1][len(ebook) :]) > first
+    }
+
+
 def main() -> None:
     text = strip(body())
     TARGET.parent.mkdir(parents=True, exist_ok=True)
@@ -279,7 +295,9 @@ def main() -> None:
             found[w].append(hide(unicodedata.normalize("NFC", greek.replace(x)[0])))
     converted = read_table("converted")
     texts = {r[0]: hide(unicodedata.normalize("NFC", r[2])) for r in converted}
-    matched = match(texts, found)
+    later = supplement()
+    matched = match({i: x for i, x in texts.items() if i not in later}, found)
+    readings, unused = read_readings(), set(read_readings())
     agreed = (r[4] for r in read_table("base") if r[3] == "same")
     vocabulary = Vocabulary(agreed).words
     weak = collections.defaultdict(set)
@@ -295,6 +313,10 @@ def main() -> None:
             rule, result, options = decision or ("", a[0], [])
             if a[0] in weak[i] and rule not in ("known", "choice") and confirms(a[0], b[0]):
                 rule = rule or "confirmed"
+            key = i, show(a[0]), show(" | ".join(options))
+            if rule == "choice" and key in readings:
+                rule, result, options = "reading", hide(readings[key]), []
+                unused.discard(key)
             if not rule:
                 continue
             n += 1
@@ -311,6 +333,8 @@ def main() -> None:
             marked = f"{text[:at]}«{result}»{text[at + len(result) :]}"
             rows.append(tuple(map(show, (*row, marked))))
         results[i] = show(text)
+    if unused:
+        print(f"readings that fit nowhere: {sorted(unused)}", file=sys.stderr)
     write_table("stripped", rows)
     write_table("repaired", [(i, d, results.get(i, text)) for i, d, text in converted])
     print(f"etymologies: {len(texts)}, found in #673: {len(matched)}", file=sys.stderr)

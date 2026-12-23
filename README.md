@@ -73,6 +73,7 @@ uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
 | `queue.tsv` | The places that still have to be read: `&?;`, doubtful Greek, and the like |
 
 Differences that no rule decides are decided by reading, in `work/analysis/decisions.tsv`.
+Readings of #673 that two models chose are in `work/analysis/readings.tsv`.
 
 ## The patch
 

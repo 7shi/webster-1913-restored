@@ -4,6 +4,7 @@ import argparse
 import sys
 
 from webster_1913 import (
+    adopt,
     align,
     ask,
     combine,
@@ -55,10 +56,17 @@ def main() -> None:
     command.add_argument("target", help="the file to write; it must not exist")
     command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
     ask.add_arguments(command)
+    command = commands.add_parser(
+        "adopt", help="adopt answers of `ask judge`: work/analysis/readings.tsv"
+    )
+    adopt.add_arguments(command)
     args = parser.parse_args()
 
     if args.command == "ask":
         ask.work(args)
+        return
+    if args.command == "adopt":
+        adopt.work(args)
         return
     if args.command == "apply":
         patch.apply(args.source, args.target)
