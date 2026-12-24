@@ -1,7 +1,7 @@
 """Extract the tables from the patched #29765, and from nothing else.
 
-The patch is applied in memory, and the tables are written to work/tsv/: heads, etymologies, segments,
-links and langs. The last three have the same columns as those of the steps with these names.
+The patches are applied in memory, and the tables are written to work/tsv/: heads, etymologies,
+segments, links and langs. The last three have the same columns as those of the steps with these names.
 
 - A line is a line of the patched body, counted from the line after the START marker. In heads.tsv
   the position is this number with six digits
@@ -169,9 +169,7 @@ def tables(lines: list[str], places: list[Place]):
 
 def main() -> None:
     try:
-        data = patch.patched(
-            sources.path(sources.SINGLE).read_bytes(), patch.PATCH.read_text(encoding="utf-8")
-        )
+        data = patch.patched_source(sources.path(sources.SINGLE))
     except (OSError, ValueError) as e:
         sys.exit(f"#29765: {e}")
     lines = sources.body(data)

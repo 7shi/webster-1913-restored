@@ -23,8 +23,8 @@ without its tags. This project combines the editions, fills in what is missing f
 1. patches for the single-file edition, and
 2. TSV files of the etymologies, extracted from the patched text.
 
-**Status:** the first patch is written: it repairs what the two editions support. What is missing from both
-is still open, and nothing has been released. See [PLAN.md](PLAN.md).
+**Status:** both patches are written. The first repairs what the editions support. The second fills in what is missing
+from all of them, as read in a scan of the printing of 1898. Nothing has been released. See [PLAN.md](PLAN.md).
 
 ## Usage
 
@@ -48,7 +48,7 @@ uv run webster-1913 combine  # changes.tsv, review.tsv, combined.tsv
 uv run webster-1913 greek    # greek.tsv, converted.tsv
 uv run webster-1913 stripped # stripped.tsv, repaired.tsv
 uv run webster-1913 ranges   # ranges.tsv
-uv run webster-1913 patch    # patches/editions.patch, patches/editions.tsv
+uv run webster-1913 patch    # patches/: editions.patch, scan.patch, and a table of evidence for each
 uv run webster-1913 queue    # queue.tsv
 uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
 ```
@@ -74,19 +74,24 @@ uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
 
 Differences that no rule decides are decided by reading, in `work/analysis/decisions.tsv`.
 Readings of #673 that two models chose are in `work/analysis/readings.tsv`.
+The words read in the scan are in `work/analysis/fills.tsv` and `work/analysis/hand-fills.tsv`, with the reader and the image.
+Other words that are printed differently from our text are listed in `work/analysis/print-differences.tsv`; they are not used.
 
-## The patch
+## The patches
 
 `patches/editions.patch` repairs the etymologies of #29765 with the text of the split edition, and
-`patches/editions.tsv` has the evidence for each place. To write a patched copy:
+`patches/editions.tsv` has the evidence for each place. `patches/scan.patch` comes on top of it. It fills in
+the words that no edition has, mostly Greek, as they are printed in *Webster's International Dictionary*
+(1898). Language models read them on the page images; `patches/scan.tsv` gives the reader and the
+image for each place. Only samples of these were checked. To write a copy with both patches:
 
 ```sh
 uv run webster-1913 apply sources/pg29765.txt pg29765-patched.txt
 ```
 
 The command refuses a file whose body is not the one that the patch was made for, or that has been
-patched already. Letters that neither edition has are still written `&?;`. `ask` puts these places to
-an open model with [llm7shi](https://github.com/7shi/llm7shi); see `src/webster_1913/ask.py`.
+patched already. `--editions-only` leaves out the second patch. What is still unknown is written `&?;`; most
+of it is in the supplement of 1913, which the scan does not have.
 
 A position such as `66635952` is the ebook (`666`) followed by the line (`35952`), counted from the
 line after the `*** START` marker. The columns and values are described at the top of each module in

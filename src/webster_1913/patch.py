@@ -1,4 +1,4 @@
-"""Write the first patch for #29765, and apply it.
+"""Write the patches for #29765, and apply them.
 
 `patch` replaces the etymologies in the body of #29765 with those of repaired.tsv and writes:
 
@@ -30,6 +30,14 @@ Columns of the evidence:
 - rules: the rules of combine.py and stripped.py that decided them
 - transliterated: the Greek words before the conversion
 - doubtful: those among them that may be misprints (see greek.py)
+
+The second patch, patches/scan.patch, is made for the body that the first one gives. It fills the words
+that no edition has, as they were read on the page images of the printing of 1898 (see fill.py). In
+its evidence, patches/scan.tsv, line and column count in the body after the first patch, and
+
+- filled: the words, as `old > new`, with | between them
+- readers: who read them
+- images: the images of the scan, counted from 0 (page/nNNN.jpg)
 """
 
 import difflib
@@ -37,7 +45,7 @@ import re
 import sys
 from pathlib import Path
 
-from webster_1913 import greek, sources
+from webster_1913 import fill, greek, sources
 from webster_1913.ranges import Point, cut
 from webster_1913.sources import ANALYSIS, ROOT
 from webster_1913.tables import read_table
@@ -47,6 +55,13 @@ EXTRA = ANALYSIS / "extra-places.tsv"
 SPLIT_ONLY = ANALYSIS / "split-only.tsv"
 PATCH = ROOT / "patches" / "editions.patch"
 EVIDENCE = ROOT / "patches" / "editions.tsv"
+SCAN_PATCH = ROOT / "patches" / "scan.patch"
+SCAN_EVIDENCE = ROOT / "patches" / "scan.tsv"
+SCAN_HEADER = ("line", "column", "id", "old", "new", "filled", "readers", "images")
+TITLE = "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670 and #673"
+SCAN_TITLE = (
+    "Etymologies of Project Gutenberg #29765 after editions.patch, filled from a scan of 1898"
+)
 HEADER = (
     "line",
     "column",
@@ -72,7 +87,7 @@ def read_data(path: Path) -> list[list[str]]:
 
 def read_verdict(verdict: str) -> set[tuple[str, str]]:
     """Return (spelling, text) of the etymologies with a verdict in work/analysis/split-only.tsv."""
-    text = {r[0]: r[2] for r in read_table("repaired")}
+    text = fill.apply({r[0]: r[2] for r in read_table("repaired")})
     return {(r[0].rsplit("#", 1)[0], text[r[0]]) for r in read_data(SPLIT_ONLY) if r[1] == verdict}
 
 
@@ -152,7 +167,7 @@ def replaced(lines: list[str], hunks: list[Hunk]) -> list[str]:
     return out + lines[at:]
 
 
-def unified(lines: list[str], hunks: list[Hunk], after: str) -> str:
+def unified(lines: list[str], hunks: list[Hunk], after: str, title: str = TITLE) -> str:
     """Return the changes as a unified diff, with the hashes of both bodies in front."""
     # only the lines that change, so that each part has the same context before and after
     changes = [
@@ -170,7 +185,7 @@ def unified(lines: list[str], hunks: list[Hunk], after: str) -> str:
         else:
             parts.append([change])
     out = [
-        "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670 and #673",
+        title,
         f"body-sha256-before: {sources.digest(lines)}",
         f"body-sha256-after: {after}",
         "--- a/pg29765-body.txt",
@@ -320,30 +335,104 @@ def collect(lines: list[str]) -> tuple[list[Edit], list[list[str]]]:
     return edits, sorted(rows, key=lambda r: (int(r[0]), int(r[1])))
 
 
+def moved(line: int, hunks: list[Hunk]) -> int:
+    """Return where a line is after a patch, or the first line of the block that it was in."""
+    shift = 0
+    for first, count, new in hunks:
+        if line < first:
+            break
+        if line < first + count:
+            return first + shift
+        shift += len(new) - count
+    return line + shift
+
+
+def collect_filled(
+    before: list[str], lines: list[str], rows: list[list[str]], hunks: list[Hunk]
+) -> tuple[list[Edit], list[list[str]]]:
+    """Return the edits and the rows of evidence of the second patch.
+
+    `before` is the body that the first patch was made for, with its evidence `rows` and its `hunks`.
+    `lines` is the body that it gives.
+    """
+    repaired = {r[0]: r[2] for r in read_table("repaired")}
+    result = fill.apply(repaired)
+    words = fill.evidence()
+    places = [((int(r[0]), int(r[1])), r[2], r[4]) for r in rows]
+    known = {p[0] for p in places}
+    paired = {r[2] for r in read_data(SPLIT_ONLY) if r[1] == "paired"}
+    for i, single_id, start, end, _ in read_table("ranges"):
+        start, end = (tuple(map(int, x.split(":"))) for x in (start, end))
+        text = " ".join(cut(before, start, end).split())
+        if i != "-" and single_id not in paired and start not in known and text == repaired[i]:
+            places.append((start, i, text))
+    edits, evidence = [], []
+    for start, i, text in sorted(places):
+        if i not in repaired or result[i] == repaired[i] or repaired[i] not in text:
+            continue
+        new = text.replace(repaired[i], result[i])
+        a, b = locate(lines, moved(start[0], hunks), text)
+        edits.append((a, b, new))
+        found = words[i]
+        evidence.append(
+            [
+                str(a[0]),
+                str(a[1]),
+                i,
+                text,
+                new,
+                " | ".join(f"{old} > {x}" for old, x, _, _ in found),
+                ", ".join(sorted({x[2] for x in found})),
+                " ".join(sorted({x[3] for x in found})),
+            ]
+        )
+    return edits, evidence
+
+
+def write(
+    lines: list[str], edits: list[Edit], rows: list[list[str]], patch: Path, evidence: Path
+) -> tuple[list[Hunk], list[str]]:
+    """Write a patch and its evidence, and return the changed blocks and the new body."""
+    scan = patch == SCAN_PATCH
+    hunks = rewrite(lines, edits)
+    result = replaced(lines, hunks)
+    patch.parent.mkdir(exist_ok=True)
+    text = unified(lines, hunks, sources.digest(result), SCAN_TITLE if scan else TITLE)
+    patch.write_text(text, encoding="utf-8", newline="\n")
+    with evidence.open("w", encoding="utf-8", newline="\n") as f:
+        f.writelines("\t".join(r) + "\n" for r in [SCAN_HEADER if scan else HEADER, *rows])
+    print(
+        f"{patch.name}: places: {len(rows)}; lines: {sum(h[1] for h in hunks)} -> "
+        f"{sum(len(h[2]) for h in hunks)}; body: {len(lines)} -> {len(result)}",
+        file=sys.stderr,
+    )
+    return hunks, result
+
+
 def main() -> None:
     if sources.verify(sources.SINGLE) != "ok":
         sys.exit("#29765 is missing or changed; see `verify`")
     lines = load_text(sources.SINGLE)
     edits, rows = collect(lines)
-    hunks = rewrite(lines, edits)
-    result = replaced(lines, hunks)
-    PATCH.parent.mkdir(exist_ok=True)
-    PATCH.write_text(unified(lines, hunks, sources.digest(result)), encoding="utf-8", newline="\n")
-    with EVIDENCE.open("w", encoding="utf-8", newline="\n") as f:
-        f.writelines("\t".join(r) + "\n" for r in [HEADER, *rows])
-    print(
-        f"places: {len(rows)}; lines: {sum(h[1] for h in hunks)} -> "
-        f"{sum(len(h[2]) for h in hunks)}; body: {len(lines)} -> {len(result)}",
-        file=sys.stderr,
-    )
+    hunks, first = write(lines, edits, rows, PATCH, EVIDENCE)
+    edits, filled = collect_filled(lines, first, rows, hunks)
+    write(first, edits, filled, SCAN_PATCH, SCAN_EVIDENCE)
 
 
-def apply(source: str, target: str) -> None:
+def patched_source(path: Path, editions_only: bool = False) -> bytes:
+    """Return a source file with the patches applied, or raise OSError or ValueError."""
+    data = path.read_bytes()
+    for patch in (PATCH,) if editions_only else (PATCH, SCAN_PATCH):
+        data = patched(data, patch.read_text(encoding="utf-8"))
+    return data
+
+
+def apply(source: str, target: str, editions_only: bool = False) -> None:
     """Write a patched copy of a source file. An existing file is never overwritten."""
     if Path(target).exists():
         sys.exit(f"{target} exists already")
     try:
-        result = patched(Path(source).read_bytes(), PATCH.read_text(encoding="utf-8"))
+        result = patched_source(Path(source), editions_only)
     except (OSError, ValueError) as e:
         sys.exit(f"{source}: {e}")
     Path(target).write_bytes(result)

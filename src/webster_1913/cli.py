@@ -10,6 +10,7 @@ from webster_1913 import (
     align,
     ask,
     combine,
+    fill,
     greek,
     langs,
     links,
@@ -41,7 +42,7 @@ STEPS = {
         "complete them with #673 without its tags: stripped.tsv and repaired.tsv",
     ),
     "ranges": (ranges.main, "find the place of every etymology in #29765: ranges.tsv"),
-    "patch": (patch.main, "write the patch for #29765 and its evidence: patches/"),
+    "patch": (patch.main, "write the patches for #29765 and their evidence: patches/"),
     "queue": (queue.main, "list the places that still have to be read: queue.tsv"),
     "scan": (scan.main, "find the etymologies on the pages of the scan: regions.tsv"),
     "crops": (ask.crops, "cut them out of the page images: work/scan/crops/ and work/scan/trial/"),
@@ -60,12 +61,19 @@ def main() -> None:
     command = commands.add_parser("apply", help="write a patched copy of #29765")
     command.add_argument("source", help="the text as downloaded, such as sources/pg29765.txt")
     command.add_argument("target", help="the file to write; it must not exist")
+    command.add_argument(
+        "--editions-only", action="store_true", help="leave out what was read in the scan"
+    )
     command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
     ask.add_arguments(command)
     command = commands.add_parser(
         "adopt", help="adopt answers of `ask judge`: work/analysis/readings.tsv"
     )
     adopt.add_arguments(command)
+    command = commands.add_parser(
+        "fill", help="fill the open words from the scan: work/analysis/fills.tsv"
+    )
+    fill.add_arguments(command)
     command = commands.add_parser(
         "pages", help="cut the whole pages into pieces for an OCR model: work/scan/pages/"
     )
@@ -93,8 +101,11 @@ def main() -> None:
     if args.command == "adopt":
         adopt.work(args)
         return
+    if args.command == "fill":
+        fill.work(args)
+        return
     if args.command == "apply":
-        patch.apply(args.source, args.target)
+        patch.apply(args.source, args.target, args.editions_only)
         return
 
     if args.command in STEPS:

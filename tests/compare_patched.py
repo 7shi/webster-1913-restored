@@ -10,6 +10,7 @@ that are not found are sorted by the reason; the ones without a reason are print
 
 import collections
 
+from webster_1913 import fill
 from webster_1913.merge import letters
 from webster_1913.patch import SPLIT_ONLY, read_data
 from webster_1913.split import norm
@@ -26,7 +27,7 @@ def main() -> None:
     replaced = {r[2] for r in read_data(SPLIT_ONLY) if r[1] == "paired"}
     verdict = {r[0]: r[1] for r in read_data(SPLIT_ONLY)}
     placed = {r[0]: (r[1].rsplit("#", 1)[0], int(r[2].split(":")[0])) for r in read_table("ranges")}
-    repaired = {r[0]: r[2] for r in read_table("repaired")}
+    repaired = fill.apply({r[0]: r[2] for r in read_table("repaired")})
     with use(OUTPUT):
         new = read_table("etymologies")
     index = collections.defaultdict(list)

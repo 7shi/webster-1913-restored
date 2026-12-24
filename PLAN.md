@@ -24,7 +24,7 @@ Webster gives.
 | 1. Port the extraction scripts | done |
 | 2. Combine the two editions, first patch | done |
 | 3. TSV from the patched text | done |
-| 4. Fill in the Greek, second patch | **next**: the script is ready, the maintainer runs it |
+| 4. Fill in the Greek, second patch | done, except the supplement and the differences in known words |
 | 5. Release | not started |
 
 `git log` and `git status` show what has been committed.
@@ -81,6 +81,7 @@ Webster gives.
 | `src/webster_1913/queue.py` | yes | The places that still have to be read, for phase 4 |
 | `work/analysis/split-only.tsv` | no | Verdict on each etymology found only in the split edition (step 4) |
 | `work/analysis/extra-places.tsv` | no | Places of #29765 that the extraction does not reach, with old and new text |
+| `src/webster_1913/fill.py` | yes | Phase 4: filling the open words with what was read in the scan |
 | `src/webster_1913/tsv.py` | yes | Phase 3: the tables of the patched text |
 | `src/webster_1913/ask.py` | yes | Phase 4: questions to an open model |
 | `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
@@ -91,7 +92,7 @@ Webster gives.
 | `work/scan/` | no | Word positions, and the pictures of the etymologies |
 | `work/tsv/` | no | Output of `tsv` |
 | `work/answers/` | no | Answers of the models, one directory for each model and setting (`ask -o`) |
-| `patches/` | no | The patch and its evidence, written by `patch` |
+| `patches/` | no | The two patches and their evidence, written by `patch` |
 | `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
 | `work/tables/` | no | Output of the steps |
 | `work/reference/scripts/` | no | Working scripts from EJDict, ported in phase 1 |
@@ -478,8 +479,45 @@ for guessing. The rest of this section, after the steps for the scan, was writte
    reported it as unsure. All three wrong pictures (*trilogy*, *hydria*, *panchway*) were answered with `?`.
    The reference is by a Claude model too, so a mistake that both make would not show.
    GLM-OCR is not good enough to fill words. It serves to find wrong pictures.
-4. Not done: the full run of GLM-OCR and the correction of the wrong pictures, the full run of Sonnet, a look at
-   the picture where the known words differ or the reader was unsure, and the second patch.
+4. The full run, **done**: subagents (Sonnet 5.6, five at a time) transcribed all pictures of open etymologies in 85
+   batches of up to 100. They saw only the pictures and the headwords. In the last three runs (the batches 026 to
+   085, 5,914 etymologies), 61 were answered with `?` and 34 were partial. Those, and the ones that the batches had
+   left out by mistake (45), were read on the page by Claude Opus 5.6: `work/analysis/page-readings.tsv`.
+5. `fill` aligns each transcription with our text, and only the words with a `&?;` take what is printed at their place:
+   `work/analysis/fills.tsv`. Where the open word is mistyped as well (`sl&?;kra slouching` for `slōkr a slouching`),
+   `work/analysis/hand-fills.tsv` says what stands there. The results:
+
+   | Open words | Number |
+   | :--- | ---: |
+   | all | 15,041 |
+   | filled from the transcription of Sonnet 5.6 | 14,243 |
+   | filled from the reading of Opus 5.6 on the page | 289 |
+   | filled or removed by hand | 125 |
+   | left: in the supplement of 1913, which the scan does not have | 374 |
+   | left: illegible in the scan, or printed otherwise | 10 |
+
+6. `patch` writes the second patch, `patches/scan.patch`, on top of the first. 8,313 places change. The body has 360
+   `&?;` left, of 17,044.
+
+What was checked against the pictures, by Claude Opus 5.6:
+
+- 52 etymologies drawn at random from the batches 006 to 055 (87 open words): one mistake, a Greek `Υ` for the letter `Y`
+- 60 drawn at random from the batches 056 to 085 (108 open words): the letters were all right. `fill` had
+  lost the hyphens at the end of a word (`ἀν-`); this is corrected
+- all 176 etymologies whose open words the reader had marked as unsure: 8 corrections, in `work/analysis/page-readings.tsv`
+- 26 with a spelling or an accent that differs from the usual form of the word: all are printed so (`χροά`, `φάγειν`)
+
+The rest was not looked at. Reader and checker are both Claude models, so a mistake that both make would not show.
+Odd forms are kept as they are printed (`χαρακτηφισμός`).
+
+**To decide:** 1,079 known words were read otherwise than they stand in our text (`skanus`, printed `skauns`). They
+are listed in `work/analysis/print-differences.tsv` and not used. Most of those looked at are mistakes of our text.
+
+**In progress:** the maintainer runs GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4
+pieces. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the
+pronunciation were unreliable. All editions have lost most of the pronunciations; in #673, 86,309 of 109,850 are only
+`(?)` or `(#)`. An idea for later: find their place by comparing GLM-OCR with the text of the scan, and
+have the small pictures transcribed. This is outside the etymologies.
 
 ```sh
 uv run webster-1913 scan
@@ -563,8 +601,7 @@ Measured with 300 etymologies before #673 was used (exact words, letters, vowels
 deepseek-v4.1-flash-1214 89%, 92%, 92%; mistral-5-flash 83%, 78%, 79%; where both give the same answer, 96%,
 96%, 98% of these are right. The text now has more macrons, so `measure` draws other etymologies than then.
 
-**Next:** `run` with both models. When its answers exist, compare them, decide with the maintainer which ones to adopt, write that
-file, and make the second patch from it.
+`run` was never started; the scan replaced it.
 
 Rules agreed for this:
 
