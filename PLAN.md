@@ -668,15 +668,20 @@ not show a pronunciation. The checks flagged 74; among them were 19 pronunciatio
 more of these had no flag. With the places as they are found now, 3 of the 22 are left. These numbers do not say how many
 other wrong places there are.
 
-The full run goes in parts of about 10,000, `run-01` and so on. Read so far, `run-01` to `run-06` (images 118 to 1328):
-59,975, of which 1,612 have a flag; 305 of these were not read, mostly because the bracket is a remark or the print is
-faded. 1,539 strips had been read from the same place in the trial. The pictures of those that were read differently show
-seven errors of the full run without a flag, about 0.5%, not counting what both readings have wrong. Two of the seven are a
-crossed th taken for a plain one; the instructions now say how to tell them apart, but `run-01` to `run-04` and the
-beginning of `run-05` were read before.
+The full run went in parts of about 10,000, `run-01` to `run-08` (images 118 to 1798), and is complete: 81,558 strips,
+of which 2,138 have a flag; 412 of these were not read, mostly because the bracket is a remark or the print is faded.
+1,923 strips had been read from the same place (the same box, not only the same image) in the trial. The pictures of those
+that were read differently show ten errors of the full run without a flag, about 0.5%, not counting what both readings have
+wrong. Two of the ten are a crossed th taken for a plain one; the instructions now say how to tell them apart, but `run-01`
+to `run-04` and the first 50 sheets of `run-05` were read before. All 963 strips there with a plain th were looked at again,
+enlarged: 20 have a crossed th. A wrong place can also go without a flag: Ubiquarian had the pronunciation of Ubication, two
+entries that begin alike.
 
-To do: the other parts (images 1329 to 1798, about 21,600); the plain th of the first parts, by looking at the
-pictures; the brackets without a place, with the help of the GLM-OCR text; the flagged ones, by looking at the pictures.
+The places of 41 strips of `run-01` changed with the later choice of the brackets. Two have no place any more; the other 39
+were read again: 36 show a pronunciation, three the name of a species. What was corrected so far, 72 entries, is in
+`work/pron/fixes.tsv` with the old and the new reading; the files of the readers stay as they are.
+
+To do: the brackets without a place, with the help of the GLM-OCR text; the flagged ones, by looking at the pictures.
 
 ### Phase 5: release
 
