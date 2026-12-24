@@ -29,7 +29,7 @@ wrong as well, or the words may be aligned wrongly. All of them were compared wi
 - work/analysis/print-corrections.tsv has those that are printed as they were read: id, text, result, reader, image.
   `text` is a piece that occurs once in the filled etymology, so it may have a neighbour of the word. The file
   also has a few broken words that the comparison does not show. It is written by hand, and goes to the third
-  patch (see patch.py)
+  patch (see patch.py). It also has words of etymologies that no reader saw, where two OCR texts agree against ours
 - work/analysis/print-kept.tsv has the others, which stay as they are: id, text, read, reason
 """
 

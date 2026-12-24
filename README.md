@@ -77,6 +77,8 @@ Readings of #673 that two models chose are in `work/analysis/readings.tsv`.
 The words read in the scan are in `work/analysis/fills.tsv` and `work/analysis/hand-fills.tsv`, with the reader and the image.
 Known words that were read differently are in `work/analysis/print-differences.tsv`. Each was compared with the picture: the
 confirmed ones are in `work/analysis/print-corrections.tsv`, the others in `work/analysis/print-kept.tsv`, with the reason.
+The corrections also have words on which two OCR texts of the scan agree against ours, each compared with the picture;
+`work/analysis/ocr-kept.tsv` has those where the printings may differ.
 
 ## The patches
 

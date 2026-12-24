@@ -527,8 +527,31 @@ Odd forms are kept as they are printed (`χαρακτηφισμός`).
 - one word of the second patch was wrong and is open again: `nototherium` comes from `the south` in our text, but
   from `νῶτον the back` in the scan
 
-Only the etymologies that had an open word were read. Lost letters without a mark remain in the others (`foeman`: `AS.
+Only the etymologies that had an open word were read. Lost letters without a mark remained in the others (`foeman`: `AS.
 fhman`).
+
+**The other etymologies, compared with two OCR texts, done:** 38,570 etymologies of the main part that no reader had seen
+were compared with the OCR text of the scan and with the GLM-OCR text of the page; 37,243 were found there with at
+least 60% of their words. The two programs are independent, so a word is a candidate where both have the same letters and
+ours has others. Marks are ignored, since both lose them. Of the 1,150 candidates that the OCR text of the scan alone had given,
+GLM-OCR confirms 660 and has our word in 452.
+
+2,100 words were cut out and compared with the picture by Claude Opus 5.6 (`deprecate`: `to avert by player`, printed
+`prayer`). 1,871 are corrected, the marks taken from the picture. The other 229 stay: line breaks, damaged print,
+words of another entry, and 20 with another wording. 16 of these are in `work/analysis/ocr-kept.tsv`, as they may be a change
+between the printings (`impugn`: `in on, against`, printed `pref. im- not`). Also corrected from the picture:
+
+- 21 words that were passed over at first, most of them a second mistake in the same etymology
+- `lst` for `1st`: all 16 that are left in the main part. Three in the supplement stay (`brilliantine`,
+  `cassette`, `dégagé`), since the scan does not have it
+- three words with unknown codes: `côté` (`cottise`), `kawānch` (`cowhage`), `krōkr` (`crook`)
+
+These are 1,895 more rows in `work/analysis/print-corrections.tsv`, now 2,951 in 2,581 etymologies, and the third patch has 2,574
+places. Seven etymologies have no place for a correction, or only for a part: `fluke`, `foe`, `frampel`, `oat`, `sear`, `sirup`, `toss`.
+A second run of the comparison finds only words that were judged before, and 11 others that are right as they stand.
+
+Not found this way: a word that only one of the programs read right, lost marks (`e` for `ē`), Greek, 1,327 etymologies that
+were not found well enough, and short references such as `See lst Gob`.
 
 The maintainer has run GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4 pieces: all
 20,172 pieces have a text, in `work/answers/glm-ocr-pages/`. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the
