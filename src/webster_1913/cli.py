@@ -16,6 +16,8 @@ from webster_1913 import (
     links,
     merge,
     patch,
+    pron,
+    pron_check,
     queue,
     ranges,
     reading,
@@ -47,6 +49,7 @@ STEPS = {
     "scan": (scan.main, "find the etymologies on the pages of the scan: regions.tsv"),
     "crops": (ask.crops, "cut them out of the page images: work/scan/crops/ and work/scan/trial/"),
     "tsv": (tsv.main, "extract the tables from the patched #29765: work/tsv/"),
+    "pron-places": (pron.places, "find the pronunciations on the pages: pron-places.tsv"),
     "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
 }
 
@@ -78,6 +81,10 @@ def main() -> None:
         "fill", help="fill the open words from the scan: work/analysis/fills.tsv"
     )
     fill.add_arguments(command)
+    command = commands.add_parser("pron-sheets", help="put pronunciations on sheets for a reader")
+    pron.add_arguments(command)
+    command = commands.add_parser("pron-check", help="check what the reader wrote: checked.tsv")
+    pron_check.add_arguments(command)
     command = commands.add_parser(
         "pages", help="cut the whole pages into pieces for an OCR model: work/scan/pages/"
     )
@@ -92,6 +99,12 @@ def main() -> None:
 
     if args.command == "ask":
         ask.work(args)
+        return
+    if args.command == "pron-sheets":
+        pron.work(args)
+        return
+    if args.command == "pron-check":
+        pron_check.work(args)
         return
     if args.command == "pages":
         numbers = list(range(scan.FIRST, scan.LAST))

@@ -24,7 +24,8 @@ Webster gives.
 | 1. Port the extraction scripts | done |
 | 2. Combine the two editions, first patch | done |
 | 3. TSV from the patched text | done |
-| 4. Fill in the Greek, second patch | done, except the supplement and the differences in known words |
+| 4. Fill in the Greek, second patch, and correct known words, third patch | done, except the supplement |
+| Pronunciations from the scan | in progress |
 | 5. Release | not started |
 
 `git log` and `git status` show what has been committed.
@@ -87,6 +88,9 @@ Webster gives.
 | `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
 | `src/webster_1913/reading.py` | yes | Phase 4: comparing the transcriptions with the etymologies |
 | `scripts/ocr.sh` | yes | Phase 4: GLM-OCR on the pictures, and the comparison |
+| `src/webster_1913/pron.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
+| `prompts/pronunciations.md` | yes | The instructions for the reader of the sheets |
+| `work/pron/` | no | The sheets and what was read from them, one directory for each run |
 | `work/analysis/trial-readings.tsv` | no | The open words of the trial, read from the pictures, to measure the readers |
 | `sources/scan/` | no | PDF and `djvu.xml` of `webstersinternat00port`, from the Internet Archive |
 | `work/scan/` | no | Word positions, and the pictures of the etymologies |
@@ -529,8 +533,7 @@ fhman`).
 **In progress:** the maintainer runs GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4
 pieces. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the
 pronunciation were unreliable. All editions have lost most of the pronunciations; in #673, 86,309 of 109,850 are only
-`(?)` or `(#)`. An idea for later: find their place by comparing GLM-OCR with the text of the scan, and
-have the small pictures transcribed. This is outside the etymologies.
+`(?)` or `(#)`. See *Pronunciations* below.
 
 ```sh
 uv run webster-1913 scan
@@ -643,6 +646,35 @@ Scans on archive.org:
   403. Do not try to get around that.
 - Tesseract with `-l eng+grc --psm 1` read πολυγράφος, πολύς and γράφειν correctly, accents
   included, but also misread γραμμή as Ὑραμμή. Confirm against a cropped image.
+
+### Pronunciations
+
+All editions have lost most of the pronunciations. #673 still has the brackets, nearly all as `(?)` or `(#)`: 85,405
+at headwords. The aim is a table of headword and pronunciation; a patch, separate from those of the
+etymologies, comes later. Brackets of inflected forms (`[pl. Apses (-sĕz)]`) are not included yet.
+
+1. `pron-places` finds the brackets in the OCR text of the scan by the order of the headwords, and refuses one that
+   fits another headword nearby better, or that is plainly a remark (`(Horse Racing)`, `(277)`, the name of a species):
+   81,559 have a place.
+2. `pron-sheets NAME [FIRST [LAST]]` puts them on pictures, 50 on each, without the headwords.
+3. A reader (Sonnet 5.6 as a subagent) transcribes them by `prompts/pronunciations.md`, 8 to 10 sheets each, to
+   `out-N.tsv` in the same directory.
+4. `pron-check NAME` writes them all in the same way, takes the weight of the accents from the headword, and flags
+   what has to be looked at again.
+
+Trial with 2,000 brackets from 100 images drawn at random (40 sheets, five readers): of 200 read again without
+seeing the answers, one was wrong, an italic e taken for an upright one. 15 strips were not read, mostly because they do
+not show a pronunciation. The checks flagged 74; among them were 19 pronunciations of another word. Three
+more of these had no flag. With the places as they are found now, 3 of the 22 are left. These numbers do not say how many
+other wrong places there are.
+
+The full run goes in parts of about 10,000, `run-01` and so on. `run-01` (images 118 to 326): 10,033 read, 320 flagged; 70
+of these were not read, as the bracket was a remark. Of 357 strips that had been read in a trial as well, 7 were
+read differently; the pictures show five errors of this run, three of them without a flag, one of the trial, and one that the
+print does not decide. So somewhat less than 1% may be wrong without a flag, not counting what both readings have wrong.
+
+To do: the other parts; the brackets without a place, with the help of the GLM-OCR text;
+the flagged ones, by looking at the pictures.
 
 ### Phase 5: release
 

@@ -14,6 +14,7 @@ TABLES = ROOT / "work" / "tables"
 _directory = TABLES
 
 HEADERS = {
+    "pron-places": ("line", "head", "old", "image", "boxes", "ocr"),
     "base": (
         "id",
         "position",

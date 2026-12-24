@@ -103,6 +103,12 @@ A position such as `66635952` is the ebook (`666`) followed by the line (`35952`
 line after the `*** START` marker. The columns and values are described at the top of each module in
 `src/webster_1913/`.
 
+## Pronunciations
+
+The editions have lost most of the pronunciations. They are being read from the scan; this is not finished. `pron-places`
+finds them on the pages, `pron-sheets` puts them on pictures for a reader, and `pron-check` checks what was
+read. The notation is described in `src/webster_1913/pron.py`.
+
 ## Tests
 
 ```sh
