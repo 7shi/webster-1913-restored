@@ -33,7 +33,8 @@ Others:
 - a or e in italics, while the letters around are upright: _a_ _e_, as in `(-m_e_nt)`, `(ăn"n_a_l)`. An italic letter is
   slanted, and the a has one storey like a handwritten one
 - oo with one long macron over both: o͞o; with one long breve over both: o͝o
-- th with a stroke through it: ŧh; plain th: th
+- th with a stroke through it: ŧh; plain th: th. The stroke is a thin line that joins the t to the stem of the h, at the
+  height of the crossbar of the t, and is easily overlooked: look at every th. In a plain th there is a gap between them
 - a small capital N: ɴ
 
 Accents are slanted strokes after a syllable, some thick and some thin. Write the straight double quote `"` for both, never `'`.

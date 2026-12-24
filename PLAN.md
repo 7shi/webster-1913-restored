@@ -668,13 +668,15 @@ not show a pronunciation. The checks flagged 74; among them were 19 pronunciatio
 more of these had no flag. With the places as they are found now, 3 of the 22 are left. These numbers do not say how many
 other wrong places there are.
 
-The full run goes in parts of about 10,000, `run-01` and so on. `run-01` (images 118 to 326): 10,033 read, 320 flagged; 70
-of these were not read, as the bracket was a remark. Of 357 strips that had been read in a trial as well, 7 were
-read differently; the pictures show five errors of this run, three of them without a flag, one of the trial, and one that the
-print does not decide. So somewhat less than 1% may be wrong without a flag, not counting what both readings have wrong.
+The full run goes in parts of about 10,000, `run-01` and so on. Read so far, `run-01` to `run-06` (images 118 to 1328):
+59,975, of which 1,612 have a flag; 305 of these were not read, mostly because the bracket is a remark or the print is
+faded. 1,539 strips had been read from the same place in the trial. The pictures of those that were read differently show
+seven errors of the full run without a flag, about 0.5%, not counting what both readings have wrong. Two of the seven are a
+crossed th taken for a plain one; the instructions now say how to tell them apart, but `run-01` to `run-04` and the
+beginning of `run-05` were read before.
 
-To do: the other parts; the brackets without a place, with the help of the GLM-OCR text;
-the flagged ones, by looking at the pictures.
+To do: the other parts (images 1329 to 1798, about 21,600); the plain th of the first parts, by looking at the
+pictures; the brackets without a place, with the help of the GLM-OCR text; the flagged ones, by looking at the pictures.
 
 ### Phase 5: release
 

@@ -31,6 +31,9 @@ class PronCheck(unittest.TestCase):
             ('Half"-faced`', '(-fāst")', "-", []),
             ("Boor", "(bo͞or)", "-", []),
             ('Cæ"si*ous', '(sē"zĭ-ŭs)', "-", []),
+            ('Mil`liard"', '(F. me+"lyȧr"; E. mĭl"lĭ-ärd)', "-", []),
+            ("Chaise", "(shāz)", "-", []),
+            ('Da*ko"tas', '(då-kō"tȧz)', "-", []),
             ('Hal"li*er', '(hăl"lĭ-ẽr or ha̤l"yẽr; 277)', "-", []),
         ):
             with self.subTest(head):

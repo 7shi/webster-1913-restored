@@ -37,13 +37,15 @@ MARKED = "|".join(re.escape(unicodedata.normalize("NFC", x)) for x in sorted(VOW
 OR = r"(?<=[ ,])or(?= )"  # not in `bo͞or`, where the mark over both o ends a word for `re`
 PLAIN = r"ou|oi|y(?=[^\W\d_]|_)"
 LETTERS = "|".join(re.escape(unicodedata.normalize("NFC", x)) for x in OTHERS)
-KNOWN = re.compile(rf"(?:{MARKED}|{PLAIN}|{LETTERS}|{OR}|\b\d+\b)")
+# E. is English, F. French and so on
+KNOWN = re.compile(rf"(?:{MARKED}|{PLAIN}|{LETTERS}|{OR}|\b\d+\b|\b[EFGL]\.)")
 ALIKE = 0.7  # least likeness of the consonants
 
 
 def tidy(text: str) -> str:
     """Write the same thing in the same way."""
     text = unicodedata.normalize("NFC", text.strip()).replace("\u045e", "y\u0306")
+    text = text.replace("\u00e5", "\u0227")  # there is no å in the key, only ȧ
     # ā+ for a+
     text = re.sub(
         r"([āēīōū])\+", lambda m: unicodedata.normalize("NFD", m[1]).replace(MACRON, "") + "+", text
@@ -99,13 +101,19 @@ def fits(head: str, pron: str) -> bool:
     """Tell whether the consonants are like those of the headword, or of a part of it."""
     a = next(iter(consonants(head.split(" ")[-1], True)))
     first = re.split(f"{OR}|;", pron)[0]
-    b = next(iter(consonants(first, False)))
-    if not b:
-        return True
-    parts = [a]
-    if first.startswith("(-"):
-        parts = [a[-n:] for n in range(max(1, len(b) - 1), len(b) + 2)]
-    return any(difflib.SequenceMatcher(None, p, b, False).ratio() >= ALIKE for p in parts)
+    sounds = [first]
+    if "ch" in plain(head):
+        sounds.append(first.replace("sh", "ch"))  # as in `chaise`
+    for sound in sounds:
+        b = next(iter(consonants(sound, False)))
+        if not b:
+            return True
+        parts = [a]
+        if first.startswith("(-"):
+            parts = [a[-n:] for n in range(max(1, len(b) - 1), len(b) + 2)]
+        if any(difflib.SequenceMatcher(None, p, b, False).ratio() >= ALIKE for p in parts):
+            return True
+    return False
 
 
 def check(head: str, read: str, unsure: str) -> tuple[str, list[str]]:
