@@ -694,14 +694,27 @@ pronunciation of a word nearby or of an inflected form.
 - What looks like a mistake but is printed so was kept (`-ĭc` for `-ĭk`, `ẽ` and `ê`, a plain vowel without its mark).
 - A strip without a flag and with a single accent was not looked at again, so the 0.5% above still applies to the rest.
 
-**In progress:** the brackets without a place and the entries with `?` that are not faded, together 4,260.
-`pron-rest NAME` looks for them in the GLM-OCR text, which has the headwords and brackets that the OCR text of the scan
-lost: it pairs them in the order of the headwords, between two places that are known, and takes the place on the image
-from the words around that both texts have. The marks in the GLM-OCR text are unreliable, so only the place is used.
-3,286 have a place now; they are on 66 sheets in `work/pron/run-09/` and have not been read yet. 52 brackets were found in
-the GLM-OCR text only, without a place on the image, and the others not at all, or only one that belongs to another entry.
-In the sheets that were looked at, a few strips show a remark or a piece of text; the reader writes `?` for them.
+The brackets without a place and the entries with `?` that are not faded, together 4,260, were then looked for with
+the GLM-OCR text. `pron-rest NAME` pairs its headwords and brackets with the entries in the order of the headwords,
+between two places that are known, and takes the place on the image from the words around that both texts have. The
+marks in the GLM-OCR text are unreliable, so only the place is used. 3,286 got a place (`run-09`, 66 sheets) and were
+read by Sonnet 5.6, five readers. The check flagged 390, of which 175 were not read, mostly remarks or pieces of text.
+All flagged ones were compared with the pictures, most of the wrong places with the lines around. 42 without a flag
+are unlike the GLM-OCR text; nearly all are plain errors of GLM-OCR, and only the three doubtful ones were looked at.
+139 are corrected or were read from the lines around, 105 stay unknown (92 a wrong place, 9 faded, 4 with only a
+reference such as `(277)` in print). They are in `work/pron/run-09/fixes.tsv`, which comes after `work/pron/fixes.tsv`
+where both have an entry. A `new` of `?` means unknown here too.
 
+Of the strips of `run-09` without a flag, 100 drawn at random were compared with the lines of the print, headword included:
+all are right. So 3,181 more pronunciations are known. 1,116 of the 85,405 are still unknown: 974 without a place, the 105
+above, the 34 faded ones of the runs before, and 3 with a place that no run has read (`Berry`, `Bryony`, `Bryophyta`).
+
+The OCR text of the scan has traces of most of these: for 582 a bracket that belongs to no entry yet stands after the
+headword (306) or after one spelled much like it (276, some of them other words). The Gutenberg texts have only fragments:
+10 of the headwords have a pronunciation with codes and without a `?` in the split edition.
+
+- Several headwords of #29765 are misprints, which look like a wrong place: `Dential` is Dentinal in print, `Exogium`
+  Exodium, `Snatch` (the handle of a scythe) Snath, `Loyally` (n.) Loyalty. The definition tells; the reading was kept.
 - The reader of these sheets writes the heavy and the light accents apart, and `pron-check --weights` keeps them so. It
   flags a weight that is not that of the headword.
 - `pron-check` took away the hyphen at the end of a part, as in `(kount"-)`. This is corrected; it changed 187 of the
