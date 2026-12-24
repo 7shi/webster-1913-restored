@@ -107,9 +107,20 @@ line after the `*** START` marker. The columns and values are described at the t
 
 ## Pronunciations
 
-The editions have lost most of the pronunciations. They are being read from the scan; this is not finished. `pron-places`
-finds them on the pages, `pron-sheets` puts them on pictures for a reader, and `pron-check` checks what was
-read. The notation is described in `src/webster_1913/pron.py`.
+The editions have lost most of the pronunciations. They were read from the same scan by language models and are in
+`work/analysis/pronunciations.tsv`: 85,405 headwords with their line in #29765, the image and the reader. 725 are unknown (`?`).
+Entries with two headwords and inflected forms are not included yet. Only a part was checked; an error rate of about 0.5% was
+measured in samples. The notation is described in `src/webster_1913/pron.py`: `(ăk-sĕs"sa+-ry̆)`.
+
+The patch is not in the repository, as it is large. It is written from the table, and comes on top of the three others:
+
+```sh
+uv run webster-1913 pron-patch    # patches/pronunciations.patch
+uv run webster-1913 apply --pronunciations sources/pg29765.txt pg29765-patched.txt
+```
+
+`pron-places` finds the pronunciations on the pages, `pron-sheets` puts them on pictures for a reader, `pron-check` checks
+what was read, and `pron-table` writes the table.
 
 ## Tests
 

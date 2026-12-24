@@ -96,7 +96,9 @@ Webster gives.
 | `work/scan/` | no | Word positions, and the pictures of the etymologies |
 | `work/tsv/` | no | Output of `tsv` |
 | `work/answers/` | no | Answers of the models, one directory for each model and setting (`ask -o`) |
-| `patches/` | no | The two patches and their evidence, written by `patch` |
+| `patches/` | no | The three patches for the etymologies and their evidence, written by `patch` |
+| `patches/pronunciations.patch` | no | The patch with the pronunciations, written by `pron-patch` |
+| `src/webster_1913/pron_table.py`, `work/analysis/pronunciations.tsv` | yes | The table of the pronunciations, and the patch from it |
 | `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
 | `work/tables/` | no | Output of the steps |
 | `work/reference/scripts/` | no | Working scripts from EJDict, ported in phase 1 |
@@ -673,8 +675,9 @@ Scans on archive.org:
 ### Pronunciations
 
 All editions have lost most of the pronunciations. #673 still has the brackets, nearly all as `(?)` or `(#)`: 85,405
-at headwords. The aim is a table of headword and pronunciation; a patch, separate from those of the
-etymologies, comes later. Brackets of inflected forms (`[pl. Apses (-sĕz)]`) are not included yet.
+at headwords. The result is `work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Not included
+yet are the brackets of inflected forms (`[pl. Apses (-sĕz)]`) and about 5,000 entries where another headword follows the
+first bracket (`Au*ric"u*late (?), Au*ric"u*la`ted (?), a.`).
 
 1. `pron-places` finds the brackets in the OCR text of the scan by the order of the headwords, and refuses one that
    fits another headword nearby better, or that is plainly a remark (`(Horse Racing)`, `(277)`, the name of a species):
@@ -752,6 +755,25 @@ comes after that of `run-09`. **725 of the 85,405 are still unknown.**
   flags a weight that is not that of the headword.
 - `pron-check` took away the hyphen at the end of a part, as in `(kount"-)`. This is corrected; it changed 187 of the
   pronunciations of `run-01` to `run-08`, in nothing but that hyphen and, in two, the weight of an accent.
+
+**The table and the patch, done:** `pron-table` joins the readings with the headwords of #29765, by their order, the part
+of speech and the beginning of the text, and writes `work/analysis/pronunciations.tsv`. 85,342 of the 85,405 have a line there;
+84,680 have a pronunciation, 84,622 both. 699 of the headwords are spelled otherwise in the two editions, mostly by a misprint of
+#673 (`Dri"mays`, `Drimys`). Of these the 45 with the least likeness of the text and 40 others drawn at random were looked at: all
+are right. `pron-patch` writes `patches/pronunciations.patch` (19 MB) from that table; it comes on top of the three others. It is not in
+git, since the table gives it at any time; it belongs to the release.
+
+Two checks of the readings came out of this:
+
+- #29765 still has letters of about 4,000 brackets (`Crypt"al (-al)`). They were compared with the consonants of our
+  readings. All real differences were looked at: seven had the pronunciation of a word nearby (`Cryptal` that of
+  Cryptic), without a flag. This is about 0.2%; elsewhere nothing shows such errors.
+- 15 pronunciations had the same thing twice (`ĭn"dōrz` or ĭn"dōrz``, printed `ĭn"dōrz` or ĭn`dōrz"`). The accents of `run-01` to `run-08`
+  were taken from the headword, which is wrong for many second pronunciations. All 608 where this can
+  happen were compared with the picture: 281 are corrected.
+
+These 288 corrections are in `work/pron/run-11/fixes.tsv`, which comes last. Most rows of the table say
+Claude Sonnet 5.6 as the reader, the corrected ones Claude Opus 5.6.
 
 ### Phase 5: release
 

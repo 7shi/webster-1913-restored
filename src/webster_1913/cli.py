@@ -19,6 +19,7 @@ from webster_1913 import (
     pron,
     pron_check,
     pron_rest,
+    pron_table,
     queue,
     ranges,
     reading,
@@ -51,6 +52,14 @@ STEPS = {
     "crops": (ask.crops, "cut them out of the page images: work/scan/crops/ and work/scan/trial/"),
     "tsv": (tsv.main, "extract the tables from the patched #29765: work/tsv/"),
     "pron-places": (pron.places, "find the pronunciations on the pages: pron-places.tsv"),
+    "pron-table": (
+        pron_table.table,
+        "join what was read with the headwords of #29765: work/analysis/pronunciations.tsv",
+    ),
+    "pron-patch": (
+        pron_table.write_patch,
+        "write the patch with the pronunciations: patches/pronunciations.patch",
+    ),
     "langs": (langs.main, "take out the Latin, Greek and German words: langs.tsv"),
 }
 
@@ -71,6 +80,9 @@ def main() -> None:
     )
     which.add_argument(
         "--no-corrections", action="store_true", help="fill in open words from the scan, no more"
+    )
+    which.add_argument(
+        "--pronunciations", action="store_true", help="put in the pronunciations as well"
     )
     command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
     ask.add_arguments(command)
@@ -130,7 +142,7 @@ def main() -> None:
         fill.work(args)
         return
     if args.command == "apply":
-        patches = 1 if args.editions_only else 2 if args.no_corrections else 3
+        patches = 1 if args.editions_only else 2 if args.no_corrections else 3 + args.pronunciations
         patch.apply(args.source, args.target, patches)
         return
 

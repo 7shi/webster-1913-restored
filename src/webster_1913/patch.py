@@ -63,6 +63,7 @@ SCAN_PATCH = ROOT / "patches" / "scan.patch"
 SCAN_EVIDENCE = ROOT / "patches" / "scan.tsv"
 PRINT_PATCH = ROOT / "patches" / "print.patch"
 PRINT_EVIDENCE = ROOT / "patches" / "print.tsv"
+PRON_PATCH = ROOT / "patches" / "pronunciations.patch"  # see pron_table.py
 SCAN_HEADER = ("line", "column", "id", "old", "new", "filled", "readers", "images")
 TITLE = "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670 and #673"
 SCAN_TITLE = (
@@ -459,7 +460,7 @@ def main() -> None:
 def patched_source(path: Path, patches: int = 3) -> bytes:
     """Return a source file with the first patches applied, or raise OSError or ValueError."""
     data = path.read_bytes()
-    for patch in (PATCH, SCAN_PATCH, PRINT_PATCH)[:patches]:
+    for patch in (PATCH, SCAN_PATCH, PRINT_PATCH, PRON_PATCH)[:patches]:
         data = patched(data, patch.read_text(encoding="utf-8"))
     return data
 
