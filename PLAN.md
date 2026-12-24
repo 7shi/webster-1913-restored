@@ -706,12 +706,22 @@ reference such as `(277)` in print). They are in `work/pron/run-09/fixes.tsv`, w
 where both have an entry. A `new` of `?` means unknown here too.
 
 Of the strips of `run-09` without a flag, 100 drawn at random were compared with the lines of the print, headword included:
-all are right. So 3,181 more pronunciations are known. 1,116 of the 85,405 are still unknown: 974 without a place, the 105
+all are right. So 3,181 more pronunciations are known. 1,116 of the 85,405 were still unknown then: 974 without a place, the 105
 above, the 34 faded ones of the runs before, and 3 with a place that no run has read (`Berry`, `Bryony`, `Bryophyta`).
 
 The OCR text of the scan has traces of most of these: for 582 a bracket that belongs to no entry yet stands after the
 headword (306) or after one spelled much like it (276, some of them other words). The Gutenberg texts have only fragments:
 10 of the headwords have a pronunciation with codes and without a `?` in the split edition.
+
+These 582 were cut with the whole printed line (`run-10`, 15 sheets) and read by Claude Opus 5.6. A reading was only taken
+where the headword and the definition of the line are those of the entry: 391 are read, 191 stay unknown (167 a wrong
+place, mostly a homonym, an inflected form or a remark, 23 faded or damaged, 1 with only a reference). 105 are the ending
+`-man` alone, which the print has both as `(-m_a_n)` (92) and as `(-măn)` (13); these (two of them by the plural beside
+it) and the brackets with doubtful accents were read again enlarged. Without the marks 344 of the 391 have the letters of the GLM-OCR text. In the other 47
+that text is wrong or has another word, and the reading was kept. The readings are in `work/pron/run-10/fixes.tsv`, which
+comes after that of `run-09`. **725 of the 85,405 are still unknown.**
+
+- `Portman` is printed `(-mău)`, for `(-măn)`; it was kept as printed.
 
 - Several headwords of #29765 are misprints, which look like a wrong place: `Dential` is Dentinal in print, `Exogium`
   Exodium, `Snatch` (the handle of a scythe) Snath, `Loyally` (n.) Loyalty. The definition tells; the reading was kept.
