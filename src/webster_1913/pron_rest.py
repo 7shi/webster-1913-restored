@@ -46,8 +46,8 @@ class Found(NamedTuple):
     text: str
 
 
-def brackets(page: int, labels: set[str]) -> list[Found]:
-    """Return the brackets of a page that may be pronunciations, in their order."""
+def brackets(page: int, labels: set[str], final: bool = False) -> list[Found]:
+    """Return the brackets of a page that may be pronunciations, in their order; with `final` also before a period."""
     out = []
     for column in (1, 2, 3):
         for piece in (1, 2, 3, 4):
@@ -57,7 +57,9 @@ def brackets(page: int, labels: set[str]) -> list[Found]:
                 if inner in labels or pron.SPECIES.fullmatch(m[0].strip("()*")):
                     continue
                 # after the pronunciation of a plural or a participle comes a period
-                if re.fullmatch(r"\(\W*\w?\W*\)", m[0]) or text[m.end() : m.end() + 1] == ".":
+                if re.fullmatch(r"\(\W*\w?\W*\)", m[0]):
+                    continue
+                if text[m.end() : m.end() + 1] == "." and not final:
                     continue
                 line = text[text.rfind("\n", 0, m.start()) + 1 : m.start()]
                 words = [w for w in line.split() if plain(w)][-WORDS:]
@@ -81,14 +83,19 @@ def score(head: str, found: Found, around: set[str]) -> float:
 
 def pair(heads: list[str], found: list[Found], around: list[set[str]]) -> dict[int, int]:
     """Pair headwords with brackets, both in the order of the dictionary, so that the sum of the scores is highest."""
-    best = [[0.0] * (len(found) + 1) for _ in range(len(heads) + 1)]
-    scores = [[score(h, f, a) for f in found] for h, a in zip(heads, around, strict=True)]
-    for a in range(len(heads) - 1, -1, -1):
-        for b in range(len(found) - 1, -1, -1):
+    return best_pairs([[score(h, f, a) for f in found] for h, a in zip(heads, around, strict=True)])
+
+
+def best_pairs(scores: list[list[float]]) -> dict[int, int]:
+    """Return the pairs of row and column, both in their order, with the highest sum of the scores; 0 is no pair."""
+    rows, columns = len(scores), len(scores[0]) if scores else 0
+    best = [[0.0] * (columns + 1) for _ in range(rows + 1)]
+    for a in range(rows - 1, -1, -1):
+        for b in range(columns - 1, -1, -1):
             both = best[a + 1][b + 1] + scores[a][b] if scores[a][b] else 0
             best[a][b] = max(best[a + 1][b], best[a][b + 1], both)
     out, a, b = {}, 0, 0
-    while a < len(heads) and b < len(found):
+    while a < rows and b < columns:
         if best[a][b] == best[a + 1][b]:
             a += 1
         elif best[a][b] == best[a][b + 1]:
@@ -195,12 +202,12 @@ def locate(words: list[scan.Word], column: Box, text: str, at: int, head: str) -
 
 
 @functools.cache
-def _pages() -> list[list[scan.Word]]:
+def load_pages() -> list[list[scan.Word]]:
     return scan.load_words()
 
 
 def _locate(head: str, f: Found) -> list[Box]:
-    pages = _pages()
+    pages = load_pages()
     left, top, right, bottom = scan.full_columns(pages, f.page)[f.column - 1]
     height = bottom - top + 55
     low = top - 25 + height * (f.piece - 1) // 4 - 60
@@ -220,8 +227,8 @@ def overlap(a: Box, b: Box) -> bool:
 
 def _gap(task) -> list[tuple[int, Found, list[Box], str]]:
     """Find the brackets of entries that follow each other: their number, the bracket, its place, and what came of it."""
-    pages, group, taken, labels = task
-    found = [f for page in pages for f in brackets(page, labels)]
+    pages, group, taken, labels, final = task
+    found = [f for page in pages for f in brackets(page, labels, final)]
     out = []
     while group and found:
         pairs = pair([h for _, h, _ in group], found, [x for _, _, x in group])
@@ -241,6 +248,21 @@ def _gap(task) -> list[tuple[int, Found, list[Box], str]]:
     return out
 
 
+def run(tasks: list[tuple]) -> list[tuple[int, Found, list[Box], str]]:
+    """Do the tasks of _gap()."""
+    load_pages()  # once, before the processes are forked
+    with ProcessPoolExecutor(scan.WORKERS, multiprocessing.get_context("fork")) as pool:
+        return [x for part in pool.map(_gap, tasks, chunksize=20) for x in part]
+
+
+def wrong_places() -> dict[str, str]:
+    """Return the entries whose place turned out to be wrong, and the reason."""
+    if not FIXES.exists():
+        return {}
+    rows = [x.split("\t") for x in FIXES.read_text(encoding="utf-8").split("\n")[1:]]
+    return {f[0]: f[5] for f in rows if len(f) == 6 and f[4] == "?"}
+
+
 def boxes_of(shown: str) -> list[Box]:
     return [tuple(map(int, b.split(":"))) for b in shown.split(" ")]
 
@@ -251,12 +273,7 @@ def rest() -> list[tuple[str, ...]]:
     entries = pron.entries(lines)
     around = pron.neighbours(lines, entries)
     rows = read_table("pron-places")
-    wrong = {}
-    if FIXES.exists():
-        for line in FIXES.read_text(encoding="utf-8").split("\n")[1:]:
-            f = line.split("\t")
-            if len(f) == 6 and f[4] == "?":
-                wrong[f[0]] = f[5]
+    wrong = wrong_places()
     labels = collections.Counter(plain(m[1]) for x in lines for m in pron.LABEL.finditer(x))
     labels = {x for x, n in labels.items() if n > 4}
     known = [n for n, r in enumerate(rows) if r[3] and r[0] not in wrong]
@@ -274,10 +291,10 @@ def rest() -> list[tuple[str, ...]]:
     for (first, last), group in gaps.items():
         pages = range(first, last + 1)
         near = {page: taken[page] for page in pages if page in taken}
-        tasks.append((pages, [(n, plain(rows[n][1]), around[n]) for n in group], near, labels))
-    _pages()  # once, before the processes are forked
-    with ProcessPoolExecutor(scan.WORKERS, multiprocessing.get_context("fork")) as pool:
-        results = [x for part in pool.map(_gap, tasks, chunksize=20) for x in part]
+        tasks.append(
+            (pages, [(n, plain(rows[n][1]), around[n]) for n in group], near, labels, False)
+        )
+    results = run(tasks)
     out, counts = [], collections.Counter(entries=sum(map(len, gaps.values())))
     for n, f, parts, state in sorted(results, key=lambda x: x[0]):
         counts[state] += 1
@@ -292,7 +309,7 @@ def picture(page: int):
     """Put the image of a page together from the pieces of its columns (see scan.cut_pages), which is faster."""
     from PIL import Image
 
-    columns = scan.full_columns(_pages(), page)
+    columns = scan.full_columns(load_pages(), page)
     size = max(c[2] for c in columns) + 100, max(c[3] for c in columns) + 100
     whole = Image.new("L", size, 255)
     for c, (left, top, _, _) in enumerate(columns, 1):

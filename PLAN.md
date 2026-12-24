@@ -676,8 +676,10 @@ Scans on archive.org:
 
 All editions have lost most of the pronunciations. #673 still has the brackets, nearly all as `(?)` or `(#)`: 85,405
 at headwords. The result is `work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Not included
-yet are the brackets of inflected forms (`[pl. Apses (-sĕz)]`) and about 5,000 entries where another headword follows the
-first bracket (`Au*ric"u*late (?), Au*ric"u*la`ted (?), a.`).
+yet are the brackets of inflected forms (`[pl. Apses (-sĕz)]`) and those that `pron-more` finds: 8,623 brackets of 5,845
+entries, 3,277 of them with several headwords (`Au*ric"u*late (?), Au*ric"u*la`ted (?), a.`) and 2,568 with one that no
+part of speech follows (`Sea" law"yer (?).`). 8,361 have a place, and are on the 168 sheets of run-12; in 2 sheets looked
+at, 4 of 100 places were wrong. If only the last headword has a bracket, it holds for all of them.
 
 1. `pron-places` finds the brackets in the OCR text of the scan by the order of the headwords, and refuses one that
    fits another headword nearby better, or that is plainly a remark (`(Horse Racing)`, `(277)`, the name of a species):
