@@ -23,8 +23,14 @@ Columns:
 - image: the image of the scan where the etymology begins, counted from 0 (page/nNNN.jpg)
 
 The other words that were read otherwise than they stand here go to work/analysis/print-differences.tsv: id, text,
-read, reader, image. They are only candidates, and nothing uses them yet. Most are mistakes of typing in our
-text, but the reader may be wrong as well, or the words may be aligned wrongly.
+read, reader, image. They are only candidates. Most are mistakes of typing in our text, but the reader may be
+wrong as well, or the words may be aligned wrongly. All of them were compared with the picture:
+
+- work/analysis/print-corrections.tsv has those that are printed as they were read: id, text, result, reader, image.
+  `text` is a piece that occurs once in the filled etymology, so it may have a neighbour of the word. The file
+  also has a few broken words that the comparison does not show. It is written by hand, and goes to the third
+  patch (see patch.py)
+- work/analysis/print-kept.tsv has the others, which stay as they are: id, text, read, reason
 """
 
 import argparse
@@ -46,6 +52,11 @@ PAGE_READINGS = ANALYSIS / "page-readings.tsv"
 HAND_FILLS = ANALYSIS / "hand-fills.tsv"
 DIFFERENCES = ANALYSIS / "print-differences.tsv"
 HEADER = ("id", "item", "text", "result", "reader", "image")
+CORRECTIONS = ANALYSIS / "print-corrections.tsv"
+KEPT = ANALYSIS / "print-kept.tsv"
+# Open words whose reading is not taken, because the print has another etymology there. Nototherium comes
+# from `the south` in our text, and from `νῶτον the back` in the printing of 1898
+OTHER_WORDING = {("nototherium#1", 1)}
 HAND = "Claude Opus 5.6"
 # A root number, a word with its marks and inner signs, a number, or a single sign
 TOKEN = re.compile(
@@ -173,19 +184,38 @@ def filled(text: str, results: dict[int, tuple[str, str]]) -> str:
     return show(TOKEN.sub(put, hide(text)))
 
 
-def read_hand_fills() -> list[list[str]]:
-    lines = HAND_FILLS.read_text(encoding="utf-8").splitlines()[1:] if HAND_FILLS.exists() else []
+def read_pieces(path: Path) -> list[list[str]]:
+    lines = path.read_text(encoding="utf-8").splitlines()[1:] if path.exists() else []
     return [line.split("\t") for line in lines]
+
+
+def put_pieces(texts: dict[str, str], path: Path) -> dict[str, str]:
+    """Replace the pieces of a file. Each must occur once in the etymology, and none may overlap."""
+    places = collections.defaultdict(list)
+    for i, text, result, *_ in read_pieces(path):
+        if texts[i].count(text) != 1:
+            raise ValueError(f"{path}: {i} has {text} {texts[i].count(text)} times")
+        places[i].append((texts[i].index(text), text, result))
+    out = dict(texts)
+    for i, found in places.items():
+        done, at = "", 0
+        for start, text, result in sorted(found):
+            if start < at:
+                raise ValueError(f"{path}: {i}: {text} overlaps another piece")
+            done += texts[i][at:start] + result
+            at = start + len(text)
+        out[i] = done + texts[i][at:]
+    return out
 
 
 def put_by_hand(texts: dict[str, str]) -> dict[str, str]:
     """Apply work/analysis/hand-fills.tsv."""
-    out = dict(texts)
-    for i, text, result, *_ in read_hand_fills():
-        if out[i].count(text) != 1:
-            raise ValueError(f"{HAND_FILLS}: {i} has {text} {out[i].count(text)} times")
-        out[i] = out[i].replace(text, result)
-    return out
+    return put_pieces(texts, HAND_FILLS)
+
+
+def correct(texts: dict[str, str]) -> dict[str, str]:
+    """Apply work/analysis/print-corrections.tsv to the filled etymologies."""
+    return put_pieces(texts, CORRECTIONS)
 
 
 def apply(texts: dict[str, str]) -> dict[str, str]:
@@ -203,10 +233,20 @@ def read_fills() -> dict[str, dict[int, tuple[str, str]]]:
     return dict(out)
 
 
-def evidence() -> dict[str, list[tuple[str, str, str, str]]]:
+Evidence = dict[str, list[tuple[str, str, str, str]]]
+
+
+def evidence_of_corrections() -> Evidence:
+    out = collections.defaultdict(list)
+    for i, *row in read_pieces(CORRECTIONS):
+        out[i].append(tuple(row))
+    return dict(out)
+
+
+def evidence() -> Evidence:
     """Return {ID: [(old, new, reader, image)]} of both files."""
     out = collections.defaultdict(list)
-    for i, *row in read_hand_fills():
+    for i, *row in read_pieces(HAND_FILLS):
         out[i].append(tuple(row))
     for line in FILLS.read_text(encoding="utf-8").splitlines()[1:]:
         i, _, *row = line.split("\t")
@@ -243,6 +283,8 @@ def work(args) -> None:
         for item, (a, b, reason) in enumerate(taken(texts[i], text), 1):
             if not reason and known < RIGHT_PLACE and any(HOLE not in w for w in words(texts[i])):
                 reason = "other entry"
+            if (i, item) in OTHER_WORDING:
+                reason = "other wording"
             if reason:
                 left.append((i, str(item), show(a), b or "-", reason))
             else:

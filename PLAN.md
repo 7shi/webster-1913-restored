@@ -490,13 +490,13 @@ for guessing. The rest of this section, after the steps for the scan, was writte
    | Open words | Number |
    | :--- | ---: |
    | all | 15,041 |
-   | filled from the transcription of Sonnet 5.6 | 14,243 |
+   | filled from the transcription of Sonnet 5.6 | 14,242 |
    | filled from the reading of Opus 5.6 on the page | 289 |
    | filled or removed by hand | 125 |
    | left: in the supplement of 1913, which the scan does not have | 374 |
-   | left: illegible in the scan, or printed otherwise | 10 |
+   | left: illegible in the scan, or printed otherwise | 11 |
 
-6. `patch` writes the second patch, `patches/scan.patch`, on top of the first. 8,313 places change. The body has 360
+6. `patch` writes the second patch, `patches/scan.patch`, on top of the first. 8,313 places change. The body has 361
    `&?;` left, of 17,044.
 
 What was checked against the pictures, by Claude Opus 5.6:
@@ -510,8 +510,21 @@ What was checked against the pictures, by Claude Opus 5.6:
 The rest was not looked at. Reader and checker are both Claude models, so a mistake that both make would not show.
 Odd forms are kept as they are printed (`χαρακτηφισμός`).
 
-**To decide:** 1,079 known words were read otherwise than they stand in our text (`skanus`, printed `skauns`). They
-are listed in `work/analysis/print-differences.tsv` and not used. Most of those looked at are mistakes of our text.
+**The known words, done:** 1,079 known words were read otherwise than they stand in our text (`skanus`, printed
+`skauns`): `work/analysis/print-differences.tsv`. Claude Opus 5.6 compared all of them with the pictures.
+
+- 1,050 are printed as they were read. With 14 broken words that the comparison had not shown (`w,ὄν` for `ᾠόν`), they
+  are in `work/analysis/print-corrections.tsv` (1,056 rows, 845 etymologies)
+- 29 stay as they are, with the reason in `work/analysis/print-kept.tsv`: 13 are divided at the hyphen at the end of a line, 10
+  were misread or are of another entry, 5 have another wording in our text, which may be a change between the
+  printings (`Probably`, printed `Perhaps`), and 1 is a mistake of the print
+- `patch` writes them as a third patch, `patches/print.patch`: 843 places. Two etymologies have none: `fluke` is not in
+  #29765, and `foe` has a place only for its second half
+- one word of the second patch was wrong and is open again: `nototherium` comes from `the south` in our text, but
+  from `νῶτον the back` in the scan
+
+Only the etymologies that had an open word were read. Lost letters without a mark remain in the others (`foeman`: `AS.
+fhman`).
 
 **In progress:** the maintainer runs GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4
 pieces. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the

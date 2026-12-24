@@ -38,6 +38,10 @@ its evidence, patches/scan.tsv, line and column count in the body after the firs
 - filled: the words, as `old > new`, with | between them
 - readers: who read them
 - images: the images of the scan, counted from 0 (page/nNNN.jpg)
+
+The third patch, patches/print.patch, comes on top of the second. It corrects known words that are printed
+otherwise (work/analysis/print-corrections.tsv; each was compared with the picture). Its evidence, patches/print.tsv,
+has the same columns, and counts in the body after the second patch.
 """
 
 import difflib
@@ -57,10 +61,15 @@ PATCH = ROOT / "patches" / "editions.patch"
 EVIDENCE = ROOT / "patches" / "editions.tsv"
 SCAN_PATCH = ROOT / "patches" / "scan.patch"
 SCAN_EVIDENCE = ROOT / "patches" / "scan.tsv"
+PRINT_PATCH = ROOT / "patches" / "print.patch"
+PRINT_EVIDENCE = ROOT / "patches" / "print.tsv"
 SCAN_HEADER = ("line", "column", "id", "old", "new", "filled", "readers", "images")
 TITLE = "Etymologies of Project Gutenberg #29765, repaired from the editions #660 to #670 and #673"
 SCAN_TITLE = (
     "Etymologies of Project Gutenberg #29765 after editions.patch, filled from a scan of 1898"
+)
+PRINT_TITLE = (
+    "Etymologies of Project Gutenberg #29765 after scan.patch, corrected from a scan of 1898"
 )
 HEADER = (
     "line",
@@ -87,7 +96,7 @@ def read_data(path: Path) -> list[list[str]]:
 
 def read_verdict(verdict: str) -> set[tuple[str, str]]:
     """Return (spelling, text) of the etymologies with a verdict in work/analysis/split-only.tsv."""
-    text = fill.apply({r[0]: r[2] for r in read_table("repaired")})
+    text = fill.correct(fill.apply({r[0]: r[2] for r in read_table("repaired")}))
     return {(r[0].rsplit("#", 1)[0], text[r[0]]) for r in read_data(SPLIT_ONLY) if r[1] == verdict}
 
 
@@ -347,17 +356,16 @@ def moved(line: int, hunks: list[Hunk]) -> int:
     return line + shift
 
 
-def collect_filled(
-    before: list[str], lines: list[str], rows: list[list[str]], hunks: list[Hunk]
-) -> tuple[list[Edit], list[list[str]]]:
-    """Return the edits and the rows of evidence of the second patch.
+Place = tuple[Point, str, str]
 
-    `before` is the body that the first patch was made for, with its evidence `rows` and its `hunks`.
-    `lines` is the body that it gives.
+
+def etymology_places(before: list[str], rows: list[list[str]], hunks: list[Hunk]) -> list[Place]:
+    """Return (start, ID, text) of the etymologies in the body that the first patch gives.
+
+    `before` is the body that it was made for, with its evidence `rows` and its `hunks`. Only the line
+    of the start is right, or a little before the etymology.
     """
     repaired = {r[0]: r[2] for r in read_table("repaired")}
-    result = fill.apply(repaired)
-    words = fill.evidence()
     places = [((int(r[0]), int(r[1])), r[2], r[4]) for r in rows]
     known = {p[0] for p in places}
     paired = {r[2] for r in read_data(SPLIT_ONLY) if r[1] == "paired"}
@@ -366,13 +374,29 @@ def collect_filled(
         text = " ".join(cut(before, start, end).split())
         if i != "-" and single_id not in paired and start not in known and text == repaired[i]:
             places.append((start, i, text))
-    edits, evidence = [], []
-    for start, i, text in sorted(places):
-        if i not in repaired or result[i] == repaired[i] or repaired[i] not in text:
+    return [((moved(start[0], hunks), start[1]), i, text) for start, i, text in sorted(places)]
+
+
+def collect_filled(
+    lines: list[str],
+    places: list[Place],
+    old: dict[str, str],
+    result: dict[str, str],
+    words: fill.Evidence,
+) -> tuple[list[Edit], list[list[str]], list[Place]]:
+    """Return the edits, the rows of evidence and the places with the new text.
+
+    `lines` is the body so far, which has the etymologies `old` at `places`. They become `result`.
+    """
+    edits, evidence, after = [], [], []
+    for start, i, text in places:
+        if i not in old or result[i] == old[i] or old[i] not in text:
+            after.append((start, i, text))
             continue
-        new = text.replace(repaired[i], result[i])
-        a, b = locate(lines, moved(start[0], hunks), text)
+        new = text.replace(old[i], result[i])
+        a, b = locate(lines, start[0], text)
         edits.append((a, b, new))
+        after.append((a, i, new))
         found = words[i]
         evidence.append(
             [
@@ -381,26 +405,31 @@ def collect_filled(
                 i,
                 text,
                 new,
-                " | ".join(f"{old} > {x}" for old, x, _, _ in found),
+                " | ".join(f"{x} > {y}" for x, y, _, _ in found),
                 ", ".join(sorted({x[2] for x in found})),
                 " ".join(sorted({x[3] for x in found})),
             ]
         )
-    return edits, evidence
+    return edits, evidence, after
 
 
 def write(
-    lines: list[str], edits: list[Edit], rows: list[list[str]], patch: Path, evidence: Path
+    lines: list[str],
+    edits: list[Edit],
+    rows: list[list[str]],
+    patch: Path,
+    evidence: Path,
+    title: str = TITLE,
+    header: tuple[str, ...] = HEADER,
 ) -> tuple[list[Hunk], list[str]]:
     """Write a patch and its evidence, and return the changed blocks and the new body."""
-    scan = patch == SCAN_PATCH
     hunks = rewrite(lines, edits)
     result = replaced(lines, hunks)
     patch.parent.mkdir(exist_ok=True)
-    text = unified(lines, hunks, sources.digest(result), SCAN_TITLE if scan else TITLE)
+    text = unified(lines, hunks, sources.digest(result), title)
     patch.write_text(text, encoding="utf-8", newline="\n")
     with evidence.open("w", encoding="utf-8", newline="\n") as f:
-        f.writelines("\t".join(r) + "\n" for r in [SCAN_HEADER if scan else HEADER, *rows])
+        f.writelines("\t".join(r) + "\n" for r in [header, *rows])
     print(
         f"{patch.name}: places: {len(rows)}; lines: {sum(h[1] for h in hunks)} -> "
         f"{sum(len(h[2]) for h in hunks)}; body: {len(lines)} -> {len(result)}",
@@ -415,24 +444,32 @@ def main() -> None:
     lines = load_text(sources.SINGLE)
     edits, rows = collect(lines)
     hunks, first = write(lines, edits, rows, PATCH, EVIDENCE)
-    edits, filled = collect_filled(lines, first, rows, hunks)
-    write(first, edits, filled, SCAN_PATCH, SCAN_EVIDENCE)
+    repaired = {r[0]: r[2] for r in read_table("repaired")}
+    filled = fill.apply(repaired)
+    places = etymology_places(lines, rows, hunks)
+    edits, rows, places = collect_filled(first, places, repaired, filled, fill.evidence())
+    hunks, second = write(first, edits, rows, SCAN_PATCH, SCAN_EVIDENCE, SCAN_TITLE, SCAN_HEADER)
+    places = [((moved(start[0], hunks), start[1]), i, text) for start, i, text in places]
+    corrected = fill.correct(filled)
+    words = fill.evidence_of_corrections()
+    edits, rows, _ = collect_filled(second, places, filled, corrected, words)
+    write(second, edits, rows, PRINT_PATCH, PRINT_EVIDENCE, PRINT_TITLE, SCAN_HEADER)
 
 
-def patched_source(path: Path, editions_only: bool = False) -> bytes:
-    """Return a source file with the patches applied, or raise OSError or ValueError."""
+def patched_source(path: Path, patches: int = 3) -> bytes:
+    """Return a source file with the first patches applied, or raise OSError or ValueError."""
     data = path.read_bytes()
-    for patch in (PATCH,) if editions_only else (PATCH, SCAN_PATCH):
+    for patch in (PATCH, SCAN_PATCH, PRINT_PATCH)[:patches]:
         data = patched(data, patch.read_text(encoding="utf-8"))
     return data
 
 
-def apply(source: str, target: str, editions_only: bool = False) -> None:
+def apply(source: str, target: str, patches: int = 3) -> None:
     """Write a patched copy of a source file. An existing file is never overwritten."""
     if Path(target).exists():
         sys.exit(f"{target} exists already")
     try:
-        result = patched_source(Path(source), editions_only)
+        result = patched_source(Path(source), patches)
     except (OSError, ValueError) as e:
         sys.exit(f"{source}: {e}")
     Path(target).write_bytes(result)

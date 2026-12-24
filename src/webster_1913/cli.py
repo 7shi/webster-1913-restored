@@ -61,8 +61,12 @@ def main() -> None:
     command = commands.add_parser("apply", help="write a patched copy of #29765")
     command.add_argument("source", help="the text as downloaded, such as sources/pg29765.txt")
     command.add_argument("target", help="the file to write; it must not exist")
-    command.add_argument(
+    which = command.add_mutually_exclusive_group()
+    which.add_argument(
         "--editions-only", action="store_true", help="leave out what was read in the scan"
+    )
+    which.add_argument(
+        "--no-corrections", action="store_true", help="fill in open words from the scan, no more"
     )
     command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
     ask.add_arguments(command)
@@ -105,7 +109,8 @@ def main() -> None:
         fill.work(args)
         return
     if args.command == "apply":
-        patch.apply(args.source, args.target, args.editions_only)
+        patches = 1 if args.editions_only else 2 if args.no_corrections else 3
+        patch.apply(args.source, args.target, patches)
         return
 
     if args.command in STEPS:

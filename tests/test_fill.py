@@ -1,6 +1,8 @@
 """Tests of filling the open words from the scan."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from webster_1913 import fill
 from webster_1913.text import show
@@ -55,6 +57,26 @@ class Fill(unittest.TestCase):
                 self.assertNotIn("&?;", new, i)
                 self.assertNotIn("_", new, i)
                 self.assertTrue(reader and image.replace(",", "").isdigit(), i)
+
+    def test_pieces_are_replaced_at_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "pieces.tsv"
+            path.write_text("id\ttext\tresult\na#1\tdoter\tradoter\na#1\tradoter;\tredoter;\n")
+            with self.assertRaises(ValueError):  # doter occurs twice
+                fill.put_pieces({"a#1": "F. doter, OF. radoter; x"}, path)
+            path.write_text(
+                "id\ttext\tresult\na#1\tF. doter\tF. radoter\na#1\tradoter;\tredoter;\n"
+            )
+            self.assertEqual(
+                fill.put_pieces({"a#1": "F. doter, OF. radoter; x"}, path),
+                {"a#1": "F. radoter, OF. redoter; x"},
+            )
+
+    def test_corrections_and_kept_words_are_apart(self):
+        kept = {tuple(r[:3]) for r in fill.read_pieces(fill.KEPT)}
+        differences = {tuple(r[:3]) for r in fill.read_pieces(fill.DIFFERENCES)}
+        self.assertLessEqual(kept, differences)
+        self.assertFalse(kept & {tuple(r[:3]) for r in fill.read_pieces(fill.CORRECTIONS)})
 
 
 if __name__ == "__main__":
