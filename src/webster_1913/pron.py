@@ -320,8 +320,8 @@ def strip(page, boxes: list[tuple[int, ...]]):
     return whole.resize(size, Image.Resampling.LANCZOS)
 
 
-def sheets(rows: list[list[str]], folder: Path) -> None:
-    """Make the sheets of these rows of pron-places.tsv."""
+def sheets(rows: list[list[str]], folder: Path, picture=render) -> None:
+    """Make the sheets of these rows of pron-places.tsv. `picture` gives the image of a page."""
     from PIL import Image, ImageDraw, ImageFont
 
     folder.mkdir(parents=True, exist_ok=True)
@@ -333,7 +333,7 @@ def sheets(rows: list[list[str]], folder: Path) -> None:
         by_page[int(row[3])].append(n)
 
     def cut(page: int) -> None:
-        image = render(page)
+        image = picture(page)
         for n in by_page[page]:
             strips[n] = strip(image, [tuple(map(int, b.split(":"))) for b in rows[n][4].split(" ")])
 

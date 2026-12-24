@@ -18,6 +18,7 @@ from webster_1913 import (
     patch,
     pron,
     pron_check,
+    pron_rest,
     queue,
     ranges,
     reading,
@@ -83,6 +84,10 @@ def main() -> None:
     fill.add_arguments(command)
     command = commands.add_parser("pron-sheets", help="put pronunciations on sheets for a reader")
     pron.add_arguments(command)
+    command = commands.add_parser(
+        "pron-rest", help="find more of them with the text of GLM-OCR: pron-rest.tsv"
+    )
+    pron_rest.add_arguments(command)
     command = commands.add_parser("pron-check", help="check what the reader wrote: checked.tsv")
     pron_check.add_arguments(command)
     command = commands.add_parser(
@@ -102,6 +107,9 @@ def main() -> None:
         return
     if args.command == "pron-sheets":
         pron.work(args)
+        return
+    if args.command == "pron-rest":
+        pron_rest.work(args)
         return
     if args.command == "pron-check":
         pron_check.work(args)

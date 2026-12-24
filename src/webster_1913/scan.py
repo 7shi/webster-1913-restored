@@ -18,6 +18,7 @@ The OCR is used only to find the place. Its letters are not taken over.
 """
 
 import bisect
+import gc
 import collections
 import difflib
 import functools
@@ -67,7 +68,11 @@ class Word(NamedTuple):
 def load_words() -> list[list[Word]]:
     """Return the words of each page. The file is large, so that they are kept in work/."""
     if WORDS.exists():
-        return pickle.loads(WORDS.read_bytes())
+        gc.disable()  # else it looks through the millions of new objects again and again
+        try:
+            return pickle.loads(WORDS.read_bytes())
+        finally:
+            gc.enable()
     pages = []
     for _, page in ET.iterparse(FOLDER / f"{SCAN}_djvu.xml"):
         if page.tag != "OBJECT":

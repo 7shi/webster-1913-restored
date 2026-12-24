@@ -88,7 +88,7 @@ Webster gives.
 | `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
 | `src/webster_1913/reading.py` | yes | Phase 4: comparing the transcriptions with the etymologies |
 | `scripts/ocr.sh` | yes | Phase 4: GLM-OCR on the pictures, and the comparison |
-| `src/webster_1913/pron.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
+| `src/webster_1913/pron.py`, `pron_rest.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
 | `prompts/pronunciations.md` | yes | The instructions for the reader of the sheets |
 | `work/pron/` | no | The sheets and what was read from them, one directory for each run |
 | `work/analysis/trial-readings.tsv` | no | The open words of the trial, read from the pictures, to measure the readers |
@@ -530,8 +530,8 @@ Odd forms are kept as they are printed (`χαρακτηφισμός`).
 Only the etymologies that had an open word were read. Lost letters without a mark remain in the others (`foeman`: `AS.
 fhman`).
 
-**In progress:** the maintainer runs GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4
-pieces. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the
+The maintainer has run GLM-OCR on the whole pages (`sh scripts/ocr.sh pages`), each column cut into 4 pieces: all
+20,172 pieces have a text, in `work/answers/glm-ocr-pages/`. In a trial of 20 pages the definitions were good, but only 74% of the Greek words, and the marks of the
 pronunciation were unreliable. All editions have lost most of the pronunciations; in #673, 86,309 of 109,850 are only
 `(?)` or `(#)`. See *Pronunciations* below.
 
@@ -694,7 +694,18 @@ pronunciation of a word nearby or of an inflected form.
 - What looks like a mistake but is printed so was kept (`-ĭc` for `-ĭk`, `ẽ` and `ê`, a plain vowel without its mark).
 - A strip without a flag and with a single accent was not looked at again, so the 0.5% above still applies to the rest.
 
-To do: the brackets without a place and the entries with `?`, with the help of the GLM-OCR text.
+**In progress:** the brackets without a place and the entries with `?` that are not faded, together 4,260.
+`pron-rest NAME` looks for them in the GLM-OCR text, which has the headwords and brackets that the OCR text of the scan
+lost: it pairs them in the order of the headwords, between two places that are known, and takes the place on the image
+from the words around that both texts have. The marks in the GLM-OCR text are unreliable, so only the place is used.
+3,286 have a place now; they are on 66 sheets in `work/pron/run-09/` and have not been read yet. 52 brackets were found in
+the GLM-OCR text only, without a place on the image, and the others not at all, or only one that belongs to another entry.
+In the sheets that were looked at, a few strips show a remark or a piece of text; the reader writes `?` for them.
+
+- The reader of these sheets writes the heavy and the light accents apart, and `pron-check --weights` keeps them so. It
+  flags a weight that is not that of the headword.
+- `pron-check` took away the hyphen at the end of a part, as in `(kount"-)`. This is corrected; it changed 187 of the
+  pronunciations of `run-01` to `run-08`, in nothing but that hyphen and, in two, the weight of an accent.
 
 ### Phase 5: release
 

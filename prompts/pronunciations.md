@@ -1,7 +1,8 @@
 # Transcribe pronunciations from Webster's International Dictionary (1898)
 
 Each sheet `NNNN.png` shows up to 50 small strips cut from the printed page, numbered 1 to 50: 1–25 in the left
-column, 26–50 in the right one. Each strip should show one pronunciation in round brackets.
+column, 26–50 in the right one. Each strip should show one pronunciation in round brackets. The headword in bold type
+or other text may stand beside it: leave that out.
 
 Look at the picture and write exactly what is printed. Do not correct, complete or guess from your knowledge of the
 word or of English. Read the mark on each vowel with care: they are small, and they are the point of the work.
@@ -11,7 +12,7 @@ Write one line for each number to the file you are told, separated by tabs:
     sheet<TAB>number<TAB>transcription<TAB>unsure
 
 - transcription: the round brackets and all between them, nothing after the closing bracket. Use `?` if the strip does
-  not show a pronunciation (such as `(Bot.)`, `(a)`, or a piece of a definition), or is cut off
+  not show a pronunciation in brackets that is complete (such as `(Bot.)`, `(a)`, or a piece of a definition), or is cut off
 - unsure: `x` if you are not sure of a letter or a mark, else `-`
 
 ## Symbols
@@ -37,7 +38,9 @@ Others:
   height of the crossbar of the t, and is easily overlooked: look at every th. In a plain th there is a gap between them
 - a small capital N: ɴ
 
-Accents are slanted strokes after a syllable, some thick and some thin. Write the straight double quote `"` for both, never `'`.
+Accents are slanted strokes after a syllable. Write the straight double quote `"` for a thick one, a wedge that is broad at
+the top, and the backquote `` ` `` for a thin one, a fine line; never `'`. Look at each: a word may have two thick ones, or
+thin ones only.
 A curly apostrophe for a missing vowel, as in `(-b'l)`, is `'`.
 
 A vowel without any mark is rare: outside `ou`, `oi` and the like, look again for a mark or for italics.

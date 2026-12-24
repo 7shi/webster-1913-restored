@@ -15,6 +15,7 @@ _directory = TABLES
 
 HEADERS = {
     "pron-places": ("line", "head", "old", "image", "boxes", "ocr"),
+    "pron-rest": ("line", "head", "old", "image", "boxes", "ocr"),
     "base": (
         "id",
         "position",
