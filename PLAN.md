@@ -678,10 +678,23 @@ enlarged: 20 have a crossed th. A wrong place can also go without a flag: Ubiqua
 entries that begin alike.
 
 The places of 41 strips of `run-01` changed with the later choice of the brackets. Two have no place any more; the other 39
-were read again: 36 show a pronunciation, three the name of a species. What was corrected so far, 72 entries, is in
-`work/pron/fixes.tsv` with the old and the new reading; the files of the readers stay as they are.
+were read again: 36 show a pronunciation, three the name of a species.
 
-To do: the brackets without a place, with the help of the GLM-OCR text; the flagged ones, by looking at the pictures.
+All flagged strips were then compared with the pictures. Of the 2,138, 1,144 stay as they were read and 994 are
+corrected; so are 207 without a flag. All 1,201 corrections are in `work/pron/fixes.tsv` with the old reading, the new
+one and the reason; the files of the readers stay as they are. A `?` as the new reading means that the pronunciation is
+not known: 450 entries, of which 34 have a faded or damaged print, and nearly all others a wrong place: a remark, or the
+pronunciation of a word nearby or of an inflected form.
+
+- The most frequent error, 537 corrections, is the weight of the accents. `pron-check` takes it from the headword, which
+  does not help in a second pronunciation (`or ...`), in a French one, or where the headword of #29765 has the wrong
+  weight; there light accents had become heavy. The print shows the difference clearly. For this reason 270 strips
+  without a flag, with two or more heavy accents in one pronunciation, were looked at too: 174 were wrong. The others are
+  mostly compounds, which are printed with two heavy accents.
+- What looks like a mistake but is printed so was kept (`-ĭc` for `-ĭk`, `ẽ` and `ê`, a plain vowel without its mark).
+- A strip without a flag and with a single accent was not looked at again, so the 0.5% above still applies to the rest.
+
+To do: the brackets without a place and the entries with `?`, with the help of the GLM-OCR text.
 
 ### Phase 5: release
 
