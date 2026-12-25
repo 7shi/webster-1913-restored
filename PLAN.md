@@ -836,11 +836,26 @@ the accents in the pictures (about 2.5 light, 4 heavy), without a model:
 - The measures were then adjusted to the page and to the thickness of the letters. In 786 words, not counting those with a
   single accent and the whole pronunciation in the bracket, an accent was more likely of the other weight. All 786 were looked
   at by Claude Opus 5.6, enlarged and next to a heavy and a light accent of the same page.
-- 350 are corrected in `work/pron/run-17/fixes.tsv`, which comes last: only those where the picture shows it clearly. In
+- 350 are corrected in `work/pron/run-17/fixes.tsv`: only those where the picture shows it clearly. In
   the others the table is right, or the accent is faded, broken or touches a letter, and the table was left as it was.
 - As printed also where it looks odd: `Keystone` and `Salal-berry` have two light accents.
 - Not checked: the 7,207 that could not be measured, and those between the two that were not among the 786. Some errors
   will be left there.
+
+**Comparison with the GLM-OCR text:** the readings of Sonnet 5.6 that were not corrected before (90,442 headwords and 9,993
+forms) were compared with the bracket at the same word in the GLM-OCR text of the page. Only the letters were compared,
+since the marks there are unreliable. The scripts were for this one time and are not in git.
+
+- 96,422 have the same letters. In 822 more GLM-OCR differs, but the other OCR text of the scan agrees with the table;
+  these were not looked at.
+- 1,124 differ without such support, and 2,067 have no bracket that fits in the GLM-OCR text. These 3,191 were compared with the
+  pictures by Claude Opus 5.6, small first, the doubtful ones enlarged.
+- 10 were wrong: 6 of the 1,124 and 4 of the 2,067. 9 headwords are corrected in `work/pron/run-18/fixes.tsv`, which
+  comes last, and 1 form in `work/pron/run-15/fixes.tsv`. 5 have a wrong or an added letter, 5 only a wrong mark (`-lĭn` for `-līn`).
+- As printed: some have `u` for `n`, a letter upside down: `Slang (slăug)`, `Tangental (tău-…)`, `Reunition (-uĭsh…)`.
+  In `Pot-valiant` the closing bracket is effaced and left out.
+- Not checked: the marks of the 97,244 others. The 4 wrong marks in 2,067 would make about 200 (50 to 500) in them, if the
+  rate is the same; most of the 2,067 are short, so it may be higher.
 
 **State of the table:** 94,027 brackets (85,405 and 8,622). 93,321 have a pronunciation, 706 are unknown. 93,934 have a
 line in #29765, 93,233 both. The patch has 20 MB. Without a line are single letters and headwords that
