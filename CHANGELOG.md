@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - What was left of the old pronunciation after the new one, in *cordillera*, *corral*, *corregidor* and *creep*.
 - The pronunciation of *Fresnel lantern*, which stood in its etymology.
+- 121 etymologies that were not as in the print, nearly all in their Greek: wrong letters and accents, words that were still in Latin letters, and
+  words that were missing.
 - Apart from these entries the text is that of v0.1.0.
 
 ## [0.1.0] - 2026-12-25
