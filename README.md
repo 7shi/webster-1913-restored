@@ -16,7 +16,9 @@ The files are in the [releases](../../releases).
 | File | Content | Size |
 | :--- | :--- | :--- |
 | `webster-1913-txt.zip` | The whole dictionary as plain text (UTF-8), for reading and searching | 11 MB, unpacked 30 MB |
-| `webster-1913-jsonl.zip` | Only headwords, parts of speech, pronunciations and etymologies, for programs. See [its description](docs/jsonl.md) | 5 MB, unpacked 34 MB |
+| `webster-1913-tsv.zip` | Only the pronunciations and the etymologies, as two tables for programs. See [their columns](docs/release.txt) | 2 MB, unpacked 6 MB |
+
+Version 0.1.0 has a JSONL in place of the tables.
 
 ## What was repaired
 
@@ -73,6 +75,96 @@ After:
 - Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).
 - The definitions are as they were, with their mistakes.
 
+## Make it yourself, and correct it
+
+Requires `make`, `zip` and Python 3.10 or later. The scripts need only its standard library.
+
+```sh
+make text     # download #29765, and make work/webster-1913.txt
+make tsv      # after a correction in this file: write the tables of pronunciation/ and etymology/
+make dist     # make the files of a release in work/dist/
+make test
+```
+
+The text is made in steps, each with a file in `work/`:
+
+| File | Made from the one before with |
+| :--- | :--- |
+| `pg29765.txt` | (downloaded) |
+| `placeholder.txt` | [placeholder.py](scripts/placeholder.py), which puts placeholders for the pronunciations and etymologies by rule, `Crane ##P##, n. Etym: [##E##]`, and [places.tsv](places.tsv), which has what the rule does not get right |
+| `pronunciation.txt` | [the pronunciations](pronunciation/), one for each `##P##`. It is empty if there is none, and `?` if it could not be read |
+| `webster-1913.txt` | [the etymologies](etymology/), one for each `##E##` |
+
+It also works in the other direction: `make tsv` makes the tables from the text. This can be the `webster-1913.txt` of a release, put into
+`work/`, even if there are no tables; `touch` it if there are. Only the `?` are not in the text; they are kept from the tables that are there.
+
+> [!WARNING]
+> You can edit either the tables or `work/webster-1913.txt`, and make the other from it. But mind the direction: **the wrong one loses what you
+> have edited.**
+>
+> | Edited | Run | The wrong one |
+> | :--- | :--- | :--- |
+> | `work/webster-1913.txt` | `make tsv` | `make text` stops, or does nothing, as long as the text has corrections that are not in the tables |
+> | `pronunciation/`, `etymology/` | `make text` | `make tsv` stops if a table is newer than the text |
+>
+> **Do not edit both at the same time:** if the text is saved last, `make tsv` overwrites the tables without a warning. So do the scripts if they
+> are run without `make`.
+
+### Correct a value
+
+This is the way with the text, where a value is seen in its entry:
+
+1. `make text`
+2. Correct `work/webster-1913.txt`. A pronunciation that is missing is written after its word: `Crane (krān), n.`
+3. `make tsv`, and look at `git diff`
+
+- [pages.tsv](pages.tsv) helps to find a word in the scan. It has the first entry with a pronunciation on each page; `image` is the number in
+  the address of the page (`n118`).
+- Lines may be broken anywhere outside of the values. Within an etymology the table keeps the line breaks, as `\n`, so leave them where they
+  are if you can. `make text` breaks the lines that are too long.
+- A `?` goes away when the pronunciation is written into the text. If the print has none, empty the `?` in the table, since the text does not
+  show it.
+
+### Correct a place
+
+If something else than a value was changed, `make tsv` says `changed outside of the places`, and writes nothing. If the text is right, the
+place is wrong or missing. Then correct [places.tsv](places.tsv) as well, and run `make tsv` again. Its rows change what the rule has made of
+#29765:
+
+| Column | Meaning |
+| :--- | :--- |
+| `head`, `n` | The headword, and which of the entries with this headword it is, counted from 1 |
+| `old` | What the rule gives |
+| `new` | What it should be, with `##P##` for a pronunciation and `##E##` for an etymology without its brackets |
+
+`\n` is a line break. The rows of an entry are in the order of the text, and each is for the first place of `old` after the row before.
+`work/placeholder.txt` shows the result.
+
+For example, #29765 has `(Crope (kr, Obs.)` in *creep*, where the rule sees no pronunciation. This row puts a place before what is left of
+the old one, so the text has `(Crope (krōp) (kr, Obs.)`:
+
+| head | n | old | new |
+| :--- | :--- | :--- | :--- |
+| CREEP | 1 | `(Crope ` | `(Crope ##P## ` |
+
+To have `(Crope (krōp), Obs.)`, correct the text, and let the row take away the rest too:
+
+| head | n | old | new |
+| :--- | :--- | :--- | :--- |
+| CREEP | 1 | `(Crope (kr,` | `(Crope ##P##,` |
+
+After a change of the rule in `placeholder.py`, run `make tsv` with a text that was finished before the change. It makes the rows for the new
+places, and says where a `?` was lost.
+
+### Rules for corrections
+
+- This is not proofreading: restore what the printed book says, even if modern scholarship disagrees with it.
+- What is filled in must be what the page image shows. Without the image, nothing composed by Claude or a closed model is adopted; they may
+  only judge and select. What an open model composes may be adopted if its license allows it.
+- The definitions are not corrected.
+- Counts are reported exactly, with what was checked and what was only sampled.
+- Everything in the repository is in English, without host names, IP addresses or personal data.
+
 ## The signs of the pronunciations
 
 They are as printed, and so is what they leave out: a bracket often has only the part that differs from the entry before, as `(-grȧf)`.
@@ -104,25 +196,13 @@ between the printings are possible.
 
 **For reference only.** These texts were compared with #29765 to find what it has lost. They are not the base of the files here:
 
-- The same dictionary at Project Gutenberg in eleven parts:
-  - [#660 *The Gutenberg Webster's Unabridged Dictionary: Section A and B*](https://www.gutenberg.org/ebooks/660)
-  - [#661 *The Gutenberg Webster's Unabridged Dictionary: Section C*](https://www.gutenberg.org/ebooks/661)
-  - [#662 *The Gutenberg Webster's Unabridged Dictionary: Section D and E*](https://www.gutenberg.org/ebooks/662)
-  - [#663 *The Gutenberg Webster's Unabridged Dictionary: Section F, G and H*](https://www.gutenberg.org/ebooks/663)
-  - [#664 *The Gutenberg Webster's Unabridged Dictionary: Section I, J, K, and L*](https://www.gutenberg.org/ebooks/664)
-  - [#665 *The Gutenberg Webster's Unabridged Dictionary: Section M, N, and O*](https://www.gutenberg.org/ebooks/665)
-  - [#666 *The Gutenberg Webster's Unabridged Dictionary: Section P and Q*](https://www.gutenberg.org/ebooks/666)
-  - [#667 *The Gutenberg Webster's Unabridged Dictionary: Section R*](https://www.gutenberg.org/ebooks/667)
-  - [#668 *The Gutenberg Webster's Unabridged Dictionary: Section S*](https://www.gutenberg.org/ebooks/668)
-  - [#669 *The Gutenberg Webster's Unabridged Dictionary: Section T, U, V, and W*](https://www.gutenberg.org/ebooks/669)
-  - [#670 *The Gutenberg Webster's Unabridged Dictionary: Section X, Y, and Z*](https://www.gutenberg.org/ebooks/670)
+- The same dictionary at Project Gutenberg in eleven parts, [#660](https://www.gutenberg.org/ebooks/660) to
+  [#670](https://www.gutenberg.org/ebooks/670)
 - [#673 *Webster's Unabridged Dictionary*](https://www.gutenberg.org/ebooks/673), an earlier state of these parts. Only its text was used, without its tags
 
-## More
+## How it was made
 
-- [How it was made](docs/history.md): the steps, the scripts and the tables, and how to make the files yourself
-- [The JSONL](docs/jsonl.md): its keys
-- [PLAN.md](PLAN.md): the rules of the work, the numbers, and what was checked
+See [the steps](docs/history.md).
 
 ## License
 

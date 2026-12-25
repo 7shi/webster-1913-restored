@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `webster-1913-tsv.zip`, two tables with the pronunciations and the etymologies, replaces the JSONL. The parts of speech, the segments
+  of the etymologies, their words by language, and their references are no longer there; they were worked out from the text by rules.
+- The text is the same, byte for byte. It is made with `make text` from #29765, `places.tsv`, `pronunciation/` and `etymology/`. The scripts and tables of the analysis are only in v0.1.0.
+
 ## [0.1.0] - 2026-12-25
 
 First release.
