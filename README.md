@@ -91,9 +91,9 @@ The text is made in steps, each with a file in `work/`:
 | File | Made from the one before with |
 | :--- | :--- |
 | `pg29765.txt` | (downloaded) |
-| `placeholder.txt` | [placeholder.py](scripts/placeholder.py), which puts placeholders for the pronunciations and etymologies by rule, `Crane ##P##, n. Etym: [##E##]`, and [places.tsv](places.tsv), which has what the rule does not get right |
+| `placeholder.txt` | [placeholder.py](scripts/placeholder.py), which puts placeholders for the pronunciations and etymologies by rule, `Crane ##P##, n. Etym: [##E##]`, and [places.tsv](places.tsv), which has what the rule does not get right. Lines that were broken only for their length are joined, so they are long here |
 | `pronunciation.txt` | [the pronunciations](pronunciation/), one for each `##P##`. It is empty if there is none, and `?` if it could not be read |
-| `webster-1913.txt` | [the etymologies](etymology/), one for each `##E##` |
+| `webster-1913.txt` | [the etymologies](etymology/), one for each `##E##`. At the end the lines are broken at 69 characters, as in #29765 |
 
 It also works in the other direction: `make tsv` makes the tables from the text. This can be the `webster-1913.txt` of a release, put into
 `work/`, even if there are no tables; `touch` it if there are. Only the `?` are not in the text; they are kept from the tables that are there.
