@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The etymology of *chastise*, which had `+` for `=`, and a space in `-izare`.
+- 154 etymologies that were not as in the print: misspelled Latin and German words, words that were missing, and `=` for `+`.
 
 ## [0.2.0] - 2026-12-26
 
