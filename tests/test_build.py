@@ -30,7 +30,7 @@ Bat ##P##, n. Etym: [##E##]
 2. Etym: [##E##] A blow. [imp. & p. p. Batted ##P##; superl. Batting.]
 """
 SPOKEN = [("BAT", "(băt)"), ("BAT", "(-tĕd)")]
-ETYMOLOGIES = [("BAT", "OE. batte. Gr. βα\nto beat."), ("BAT", "Gr. γα.")]
+ETYMOLOGIES = [("BAT", "OE. batte. Gr. βα to beat."), ("BAT", "Gr. γα.")]
 
 
 def fill(spoken=SPOKEN, etymologies=ETYMOLOGIES):
@@ -67,7 +67,7 @@ class PlacesTest(unittest.TestCase):
 class ValuesTest(unittest.TestCase):
     def test_there_and_back(self):
         text = fill()
-        self.assertIn("Bat (băt), n. Etym: [OE. batte. Gr. βα\nto beat.]", text)
+        self.assertIn("Bat (băt), n. Etym: [OE. batte. Gr. βα to beat.]", text)
         self.assertIn("Etym: [Gr. γα.] A blow. [imp. & p. p. Batted (-tĕd);", text)
         found = extract.extract(BASE, text)
         self.assertEqual(found, {"pronunciation": SPOKEN, "etymology": ETYMOLOGIES})
@@ -83,8 +83,9 @@ class ValuesTest(unittest.TestCase):
             with self.subTest(rows), self.assertRaises(ValueError):
                 fill(rows)
 
-    def test_line_breaks_outside_do_not_matter(self):
+    def test_line_breaks_do_not_matter(self):
         text = fill().replace("A stick (Bot.); a", "A\nstick (Bot.);\na").replace("Bat (", "Bat\n(")
+        text = text.replace("βα to", "βα\nto")
         self.assertEqual(extract.extract(BASE, text), extract.extract(BASE, fill()))
 
     def test_other_changes_are_refused(self):
@@ -122,7 +123,7 @@ class BothWaysTest(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             self.assertEqual(run("extract.py").returncode, 0)
             table = (root / "etymology" / "b.tsv").read_text(encoding="utf-8")
-            self.assertEqual(table, "head\tetymology\nBAT\tOE. batte. Gr. βα\\nto beat.\nBAT\tGr. γα.\n")
+            self.assertEqual(table, "head\tetymology\nBAT\tOE. batte. Gr. βα to beat.\nBAT\tGr. γα.\n")
             path.unlink()
             for kind in "pronunciation", "etymology":
                 self.assertEqual(run("fill.py", kind).stderr, "")
@@ -138,8 +139,14 @@ class WrapTest(unittest.TestCase):
     def test_each_line_alone(self):
         long = "A" * 60
         text = f"{long} b c d e f g h\nnext line."
-        self.assertEqual(build.wrap(text), f"{long} b c d e f\ng h\nnext line.")
+        self.assertEqual(build.wrap(text), f"{long} b c d e\nf g h\nnext line.")
         self.assertEqual(build.wrap("A" * 80), "A" * 80)
+
+    def test_only_lines_that_were_full_are_joined(self):
+        text = f"\n{'A' * 60} b c d e\nf g h\n(a) next line.\n\n{'B' * 65} c d\n -- e"
+        joined = places.unwrap(text)
+        self.assertEqual(joined, f"\n{'A' * 60} b c d e f g h\n(a) next line.\n\n{'B' * 65} c d\n -- e")
+        self.assertEqual(build.wrap(joined), text)
 
 
 class EntriesTest(unittest.TestCase):
@@ -165,9 +172,7 @@ class DataTest(unittest.TestCase):
         base, text = (x.read_text(encoding="utf-8") for x in (extract.BASE, extract.TEXT))
         for kind, found in extract.extract(base, text).items():
             rows = [(head, "" if x == build.UNREAD else x) for head, x in build.read_rows(kind)]
-            # `make text` breaks long lines, so the line breaks can differ
-            old, new = ([(head, x.split()) for head, x in table] for table in (rows, found))
-            self.assertTrue(old == new, kind)
+            self.assertTrue(found == rows, kind)
 
 
 if __name__ == "__main__":

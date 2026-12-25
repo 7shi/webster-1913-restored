@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The lines are broken anew where something was put in, so words that did not fit no longer stand alone in a line. The words are the
+  same. The tables have no line breaks any more.
+
 ### Fixed
 
 - The etymology of *chastise*, which had `+` for `=`, and a space in `-izare`.

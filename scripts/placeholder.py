@@ -22,6 +22,7 @@ SOURCE = ROOT / "work" / "pg29765.txt"
 PLACES = ROOT / "places.tsv"
 TARGET = ROOT / "work" / "placeholder.txt"
 # The hash of the lines between the markers. Gutenberg makes the header and footer anew from time to time
+WIDTH = 69  # the longest line of #29765
 SHA256 = "3dbd4850052697805412b9c4a4dd0194eb591e7cc0539a86879ba0923d27afbb"
 
 PRON = "##P##"
@@ -174,6 +175,24 @@ def put(text: str, rows: Iterable[tuple[str, str]]) -> str:
     return text
 
 
+def unwrap(text: str) -> str:
+    """Join the lines that were broken only since the next word did not fit. fill.py breaks them again.
+
+    Other breaks are meant, as before a quotation, and stay. A paragraph that begins with a headword keeps its first line.
+    """
+    out = []
+    end = 0  # the length of the last line
+    keep = True
+    for line in text.split("\n"):
+        if keep or not line or line[0] == " " or end + 1 + len(line.split(" ", 1)[0]) <= WIDTH:
+            out.append(line)
+        else:
+            out[-1] += " " + line
+        end = len(line)
+        keep = not line
+    return "\n".join(out)
+
+
 def body(data: bytes) -> str:
     """Return the text of #29765 between the markers, without spaces at the ends of lines."""
     lines = [line.rstrip() for line in data.decode("utf-8-sig").split("\n")]
@@ -195,6 +214,8 @@ def main() -> None:
     for head, text in entries:
         count[head] += 1
         try:
+            start = ENTRY.match(text).end()
+            text = text[:start] + unwrap("\n" + text[start:])[1:]
             out.append(put(mark(text), rows.pop((head, count[head]), ())))
         except ValueError as e:
             sys.exit(f"{head} {count[head]}: {e}")

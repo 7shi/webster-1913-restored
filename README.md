@@ -120,8 +120,7 @@ This is the way with the text, where a value is seen in its entry:
 
 - [pages.tsv](pages.tsv) helps to find a word in the scan. It has the first entry with a pronunciation on each page; `image` is the number in
   the address of the page (`n118`).
-- Lines may be broken anywhere outside of the values. Within an etymology the table keeps the line breaks, as `\n`, so leave them where they
-  are if you can. `make text` breaks the lines that are too long.
+- Line breaks within a paragraph do not matter. The tables have none, and `make text` breaks the lines anew.
 - A `?` goes away when the pronunciation is written into the text. If the print has none, empty the `?` in the table, since the text does not
   show it.
 
@@ -137,7 +136,8 @@ place is wrong or missing. Then correct [places.tsv](places.tsv) as well, and ru
 | `old` | What the rule gives |
 | `new` | What it should be, with `##P##` for a pronunciation and `##E##` for an etymology without its brackets |
 
-`\n` is a line break. The rows of an entry are in the order of the text, and each is for the first place of `old` after the row before.
+`\n` is a line break that is meant, as before `(a)`; `placeholder.txt` has no others. The rows of an entry are in the order of the text, and
+each is for the first place of `old` after the row before.
 `work/placeholder.txt` shows the result.
 
 For example, #29765 has `(Crope (kr, Obs.)` in *creep*, where the rule sees no pronunciation. This row puts a place there, and takes away

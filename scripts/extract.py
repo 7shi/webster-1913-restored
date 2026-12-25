@@ -4,7 +4,7 @@ What stands between the placeholders must be as it is in the base text. So the v
 refused.
 
 - To correct what is outside of the places, edit places.tsv as well
-- Line breaks outside of the places do not matter
+- Line breaks do not matter
 - A pronunciation that could not be read keeps its `?` as long as there is nothing in its place. Only this comes from the tables that are there
 
 Reads work/placeholder.txt and work/webster-1913.txt.
@@ -45,24 +45,15 @@ def split(text: str) -> tuple[str, list[tuple[str, str]]]:
     return text[: found[0].start()] if found else text, entries
 
 
-def plain(text: str) -> tuple[str, list[int]]:
-    """Return a text with one space between words and one line break between paragraphs, and where its characters stand."""
-    out, places = [], []
-    for m in re.finditer(r"\s+|\S+", text.strip()):
-        if m[0].isspace():
-            out.append("\n" if m[0].count("\n") > 1 else " ")
-            places.append(m.start())
-        else:
-            out.append(m[0])
-            places += range(m.start(), m.end())
-    return "".join(out), places
+def plain(text: str) -> str:
+    """Return a text with one space between words, and one line break between paragraphs."""
+    return "\n".join(" ".join(x.split()) for x in re.split(r"\n\s*\n", text.strip()))
 
 
 def values(base: str, text: str) -> list[tuple[str, str]]:
     """Return (placeholder, value) for the places of an entry."""
-    text = text.strip()
-    line, places = plain(text)
-    pieces = re.split(f"( ?{PRON}|{ETYM})", plain(base)[0])
+    line = plain(text)
+    pieces = re.split(f"( ?{PRON}|{ETYM})", plain(base))
     fixed, holders = pieces[::2], [x.strip() for x in pieces[1::2]]
     farthest = 0
 
@@ -92,14 +83,13 @@ def values(base: str, text: str) -> list[tuple[str, str]]:
     found = find(0, len(fixed[0])) if line.startswith(fixed[0]) else None
     if found is None:
         raise ValueError(f"changed outside of the places, after {line[max(0, farthest - 40) : farthest]!r}")
-    raw = [text[places[a] : places[b - 1] + 1].strip() if b > a else "" for a, b in found]
-    return list(zip(holders, raw, strict=True))
+    return [(holder, line[a:b].strip()) for holder, (a, b) in zip(holders, found, strict=True)]
 
 
 def extract(base: str, text: str) -> dict[str, Rows]:
     """Return the rows of both tables."""
     (top, old), (first, new) = split(base), split(text)
-    if [x[0] for x in old] != [x[0] for x in new] or plain(top)[0] != plain(first)[0]:
+    if [x[0] for x in old] != [x[0] for x in new] or plain(top) != plain(first):
         one, two = (collections.Counter(x[0] for x in entries) for entries in (old, new))
         raise ValueError(f"the headwords differ: {list(one - two)[:5]} -> {list(two - one)[:5]}")
     out, wrong = {kind: [] for kind in KINDS.values()}, []
@@ -158,7 +148,7 @@ def main() -> None:
         for head, value in rows:
             if "\t" in value:
                 sys.exit(f"{head}: a tab in {value!r}")
-            files[letter(head)].append(head + "\t" + value.replace("\n", "\\n"))
+            files[letter(head)].append(f"{head}\t{value}")
         for c, lines in files.items():
             (ROOT / kind / f"{c}.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     SEEN.write_text(hashlib.sha256(TEXT.read_bytes()).hexdigest() + "\n")

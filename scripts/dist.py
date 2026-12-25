@@ -23,7 +23,7 @@ def main() -> None:
                 head, value = line.split("\t")
                 # without the pronunciations that are not there, or not readable, as `?` and `(#)`
                 if kind == "etymology" or any(c.isalnum() for c in value):
-                    out.append(head + "\t" + " ".join(value.replace("\\n", " ").split()) + "\n")
+                    out.append(head + "\t" + value + "\n")
         (DIST / f"{kind}.tsv").write_text("".join(out), encoding="utf-8", newline="\n")
         print(f"{kind}: {len(out) - 1}")
 

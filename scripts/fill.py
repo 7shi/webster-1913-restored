@@ -3,8 +3,8 @@
 - pronunciation/: head, pronunciation. It is empty if the print has none, and `?` if it has one that could not be read
 - etymology/: head, etymology
 
-There is a file for each letter. All rows stand in the order of the text; `head` only shows that nothing has moved. `\\n` is a line break.
-extract.py makes the tables from the text again.
+There is a file for each letter. All rows stand in the order of the text; `head` only shows that nothing has moved. The
+tables have no line breaks; all long lines are broken at the end. extract.py makes the tables from the text again.
 
     fill.py pronunciation  reads work/placeholder.txt, and writes work/pronunciation.txt
     fill.py etymology      reads work/pronunciation.txt, and writes work/webster-1913.txt
@@ -26,7 +26,7 @@ FILES = {
 }
 HOLDERS = {"pronunciation": re.compile("( ?)##P##"), "etymology": re.compile("()##E##")}
 UNREAD = "?"
-WIDTH = 71  # the longest line of #29765
+WIDTH = 69  # the longest line of #29765
 # The first line of an entry, the headword in capitals after an empty line. It can run over two lines. The Morse code table (`A .-`), and lines of
 # an index with only an initial (`M.`), are none
 LINE = r"(?=[^\n]*[A-ZÀ-ÞŒ])[-'A-ZÀ-ÞŒ][-A-ZÀ-ÞŒ0-9 ;'.,]*\n"
@@ -79,7 +79,7 @@ def read_rows(kind: str) -> list[tuple[str, str]]:
     for path in sorted((ROOT / kind).glob("?.tsv")):
         for line in path.read_text(encoding="utf-8").split("\n")[1:-1]:
             head, value = line.split("\t")
-            out.append((head, value.replace("\\n", "\n")))
+            out.append((head, value))
     return out
 
 
