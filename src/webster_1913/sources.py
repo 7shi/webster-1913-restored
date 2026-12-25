@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "sources"
-# The tables of the steps that find out what is in data/. Their IDs are not those of data/
+# The tables of the steps that found out what is in data/. Their IDs are not those of data/
 ANALYSIS = ROOT / "work" / "analysis"
 URL = "https://www.gutenberg.org/cache/epub/{0}/pg{0}.txt"
 

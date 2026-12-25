@@ -18,6 +18,8 @@ The step `stripped` applies both files. Columns:
 - id, text, options: the etymology, the word in it, and the readings that the models could choose from
 - result: the reading that is adopted
 - models: who chose it
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import argparse

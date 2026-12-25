@@ -1,7 +1,7 @@
 [project]
 name = "webster-1913-restored"
 version = "0.1.0"
-description = "Repairing and extracting the etymologies of Webster's Revised Unabridged Dictionary (1913)"
+description = "Webster's Unabridged Dictionary (1913) with its etymologies and pronunciations restored"
 license = { text = "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication" }
 readme = "README.md"
 requires-python = ">=3.13"

@@ -23,6 +23,8 @@ only its root numbers are rewritten. With the source `scan`, the difference stay
 the page image has been read.
 
 Transliterated Greek is copied as it is. It is converted in a later step.
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import collections

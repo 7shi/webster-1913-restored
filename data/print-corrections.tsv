@@ -51,6 +51,7 @@ AFFINITY	1	1	affinites	affinitas
 AGAIN	1	1	gegewn	gegen
 AGILITY	1	1	agilié	agilité
 AGLET; AIGLET	1	1	aiguilee	aiguille
+AGLET; AIGLET	1	1	needle, pin;	needle, pin:
 AIR	1	1	ἀηρ	ἀϝηρ
 AIR	1	1	root ἀ	root ἀϝ
 AIR	1	1	taking	taken
@@ -158,6 +159,7 @@ AVATAR	1	1	t to	tr to
 AVER	2	1	versus	verus
 AVERAGE	1	1	the contribution	then contribution
 AVOW	1	1	avouver	avouer
+AWK	1	1	root ak, ak,	root ak, aŭk,
 AWNING	1	1	awing	awning
 AWNING	1	1	havening	havenung
 BABINGTONITE	1	1	Babbington	Babington
@@ -166,6 +168,7 @@ BALEFIRE	1	1	fr	fȳr
 BANNER	1	1	baniera	baneria
 BAPTISM	1	1	baptem, OE	baptem, OF
 BAPTIST	1	1	G	Gr
+BARE	1	1	bos barefoot	bosŭ barefoot
 BE	1	1	fynai	φῦναι
 BEDEGUAR; BEDEGAR	1	1	bad- awardag	bād-āwardah
 BEEF	1	1	bœef	bœuf
@@ -212,6 +215,7 @@ BOON	1	1	bän	bön
 BOOTH	1	1	bð	būð
 BOOTH	1	1	ban	būan
 BOSPORIAN	1	1	G	Gr
+BOTH	1	1	bā, b, bū	bā, bū
 BOW	1	1	Coth	Goth
 BOX	1	1	As	AS
 BOY	1	1	rouge	rogue
@@ -1153,7 +1157,7 @@ FILBERT	1	1	bread nut	beard nut
 FILE	4	1	viji	vijl
 FILIBUSTER	1	1	flibuster, flibustero,	filibuster, flibustero,
 FILICOID	1	1	filicoiïde	filicoïde
-FILIGRAIN; FILIGRANE	1	1	filuma	filum
+FILIGRAIN; FILIGRANE	1	1	filuma	filum a
 FILLET	1	1	Fille	File
 FILLY	1	1	fylia	fylja
 FIMBRIA	1	1	Fringle	Fringe
@@ -1163,7 +1167,7 @@ FIREDRAKE	1	1	fr	fȳr
 FIRESTONE	1	1	fr	fȳr
 FIRST	1	1	superlatiye	superlative
 FIRST	1	1	Formeer	Former
-FISH	2	1	fichea	fiche
+FISH	2	1	fichea	fiche a
 FISSILINGUIA	1	1	o f findere	of findere
 FISTINUT	1	1	Fr	Ar
 FISTINUT	1	1	fistinq	fistiq
@@ -1215,6 +1219,7 @@ FORSYTHIA	1	1	in from	it from
 FORTRESS	1	1	foralitia	fortalitia
 FORZANDO	1	1	p. of	pr. of
 FOUR	1	1	tetrarch	Tetrarch
+FRAGRANT	1	1	fragrans.	fragrans,
 FRAMPEL; FRAMPOID	1	2	fframfol	ffromfol
 FRANC	1	1	Franc	Frank
 FRANKALMOIGNE	1	1	alma	alms
@@ -1461,6 +1466,7 @@ HOLORHINAL	1	1	Holo	Holo-
 HOLY	1	1	hæl	hǣl
 HOMACANTH	1	1	Homo	Homo-
 HOME	2	1	OS. hem	OS. hēm
+HONE	3	1	ça,	çāṇa,
 HONEST	2	1	F	OF
 HONEY	1	1	kaa	kaṇa
 HOPE	3	1	nd	d
@@ -1472,7 +1478,7 @@ HOSE	1	1	gather	gaiter
 HOST	3	1	hostl	host
 HOUSE	1	1	Husting	Hustings
 HOW	1	1	hwōw	hwō how
-HUCKLE	1	1	hucka	huck
+HUCKLE	1	1	hucka	huck a
 HUMILITY	1	1	humiliatis	humilitas
 HUNCH	1	1	hunch	hulch
 HUNDRED	1	1	hondred	honderd
@@ -1585,6 +1591,7 @@ JOUST	1	1	jouster, jouster,	juster, jouster,
 KAISER	1	1	Gr	G
 KALE	1	1	cael	cal
 KEDGE	1	1	ked, and	keg, and
+KEE	1	1	AS. c, pl. of c cow	AS. cȳ, pl. of cū cow
 KEEL	1	1	clan	cēlan
 KEELAGE	1	1	guille	quille
 KERMES	1	1	girmiz	qirmiz
@@ -1664,6 +1671,7 @@ LOITER	1	1	louse, lotter	loose, lotter
 LOITER	1	1	louse, slack	loose, slack
 LONGILOQUENCE	1	1	langus	longus
 LOOT	1	1	Hind. l	Hind. lūṭ
+LOSE	1	1	Skr. l to	Skr. lū to
 LOUTOU	1	1	names	name
 LOZENGE	1	1	losengef	losenge
 LUNULITE	1	1	-life	-lite
@@ -1761,6 +1769,7 @@ MONOTONY	1	1	Monotonius	Monotonous
 MONSOON	1	1	Sr	Sp
 MONSTER	1	1	of	to
 MOOD	2	1	mōdmind	mōd mind
+MOON	1	1	Lith. men,	Lith. menů,
 MOONSHEE	1	1	munishī, fr.	munshī, fr.
 MOONSHEE	1	1	Ar. munishī	Ar. munshī
 MOOT	3	1	mōtan	mōtian
@@ -1950,6 +1959,7 @@ PARTIAL	1	1	partials	partialis
 PARTICIPIAL	1	1	E	F
 PASQUIN	1	1	place	palace
 PASSIONARY	1	1	passionaire	passionnaire
+PATH	1	1	As.	AS.
 PATROL	1	1	patrouiller to	patouiller to
 PAUNCH	1	1	panch	panche
 PAVILION	1	1	pavilio	papilio
@@ -2287,7 +2297,7 @@ SCOT	2	1	Skottas	Scottas
 SCOUT	3	1	skuta	skūta
 SCRIP	1	1	Scarp	Scrap
 SCUTTLE	4	1	garnment	garment
-SEAR; SERE	1	1	sorn	sorēn
+SEAR; SERE	1	1	soren	sorēn
 SECONDARY	1	1	secundaire	secundarius
 SEDENTARY	1	1	seédentaire	sédentaire
 SEED	1	1	manasþs	manasēþs
@@ -2446,6 +2456,8 @@ SNATHE	1	1	alices	slices
 SNIPE	1	1	sanpiper	sandpiper
 SNIVEL	1	1	freg	freq
 SNUB	2	1	ssnubba	snubba
+SO	1	1	OFries, sā, s, sō	OFries. sā, sō
+SO	1	1	svā, sv, svō	svā, svō
 SOAK	1	1	sioak	soak
 SOCK	2	1	Sucket	Socket
 SOFFIT	1	1	faste: cf.	fasten: cf.
@@ -2743,7 +2755,7 @@ TORT	1	1	torqure	torquere
 TORTICOLLIS	1	1	toricolis	torticolis
 TORTOISE	1	1	isted	twisted
 TORTURE	1	1	drechsein	drechseln
-TOSS	1	1	tosa	tos
+TOSS	1	1	tosa	tos a
 TOTAL	1	1	tolus	totus
 TOUCH	1	1	zukken, zukken,	zucken, zücken,
 TOURBILLION	1	1	torbillion	tourbillon

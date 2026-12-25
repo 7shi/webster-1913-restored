@@ -11,6 +11,8 @@ can have several places. A place excludes the brackets:
 The guess was wrong for the paragraphs in work/analysis/single-ranges.tsv, which were read by the maintainer.
 That file gives their true etymologies, or - if there is none. The place is found by looking for
 that text; a paragraph break and a stray `Defn:` may stand in the middle.
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import re

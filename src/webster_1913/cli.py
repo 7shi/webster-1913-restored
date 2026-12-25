@@ -12,6 +12,7 @@ from webster_1913 import (
     combine,
     fill,
     greek,
+    jsonl,
     langs,
     links,
     merge,
@@ -31,7 +32,6 @@ from webster_1913 import (
     segment,
     sources,
     stripped,
-    tsv,
 )
 
 # The steps of the extraction. Each reads the output of the ones before it.
@@ -54,7 +54,7 @@ STEPS = {
     "queue": (queue.main, "list the places that still have to be read: queue.tsv"),
     "scan": (scan.main, "find the etymologies on the pages of the scan: regions.tsv"),
     "crops": (ask.crops, "cut them out of the page images: work/scan/crops/ and work/scan/trial/"),
-    "tsv": (tsv.main, "extract the tables from the patched #29765: work/tsv/"),
+    "export": (jsonl.export, "make the files of a release from #29765 and data/: work/release/"),
     "pron-places": (pron.places, "find the pronunciations on the pages: pron-places.tsv"),
     "pron-table": (
         pron_table.table,
@@ -79,8 +79,16 @@ STEPS = {
 def main() -> None:
     parser = argparse.ArgumentParser(prog="webster-1913", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("fetch", help="download the missing source texts, then verify them all")
-    commands.add_parser("verify", help="check the source texts against the pinned hashes")
+    for name, text in (
+        ("fetch", "download #29765 if it is missing, then verify it"),
+        ("verify", "check the source text against the pinned hash"),
+    ):
+        command = commands.add_parser(name, help=text)
+        command.add_argument(
+            "--all",
+            action="store_true",
+            help="the other editions too, which only the analysis needs",
+        )
     for name, (_, text) in STEPS.items():
         commands.add_parser(name, help=text)
     command = commands.add_parser("apply", help="write a patched copy of #29765")
@@ -96,6 +104,10 @@ def main() -> None:
     which.add_argument(
         "--pronunciations", action="store_true", help="put in the pronunciations as well"
     )
+    command = commands.add_parser("restore", help="write the text from the JSONL and #29765")
+    command.add_argument("data", help="webster-1913.jsonl")
+    command.add_argument("source", help="the text as downloaded, such as sources/pg29765.txt")
+    command.add_argument("target", help="the file to write; it must not exist")
     command = commands.add_parser("ask", help="ask an open model about the places of queue.tsv")
     ask.add_arguments(command)
     command = commands.add_parser(
@@ -172,11 +184,15 @@ def main() -> None:
         patch.apply(args.source, args.target, patches)
         return
 
+    if args.command == "restore":
+        jsonl.restore_file(args.data, args.source, args.target)
+        return
+
     if args.command in STEPS:
         STEPS[args.command][0]()
         return
 
-    ebooks = [*sources.SPLIT, sources.SINGLE, sources.TAGGED]
+    ebooks = [*sources.SPLIT, sources.SINGLE, sources.TAGGED] if args.all else [sources.SINGLE]
     if args.command == "fetch":
         for ebook in ebooks:
             sources.fetch(ebook)

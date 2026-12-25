@@ -42,6 +42,8 @@ its evidence, patches/scan.tsv, line and column count in the body after the firs
 The third patch, patches/print.patch, comes on top of the second. It corrects known words that are printed
 otherwise (work/analysis/print-corrections.tsv; each was compared with the picture). Its evidence, patches/print.tsv,
 has the same columns, and counts in the body after the second patch.
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import difflib

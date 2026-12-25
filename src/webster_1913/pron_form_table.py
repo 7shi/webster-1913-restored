@@ -12,6 +12,8 @@ work/analysis/pronunciations-forms.tsv:
 
 The entries are joined as those of work/analysis/pronunciations.tsv. A form is then only looked for between its headword and the
 next entry, in the order of #673, and the letters before it must be alike in both editions.
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import bisect

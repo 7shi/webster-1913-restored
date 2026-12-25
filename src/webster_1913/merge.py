@@ -25,6 +25,8 @@ restored; the etymology of #29765 stands beside them. Values of the comparison:
 - same, symbols (only symbols or spaces differ), near, different
 - greek: the split edition has a transliteration or &?;
 - split-only, single-only: "+spelling" is added if the other edition has the spelling
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import bisect

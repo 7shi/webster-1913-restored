@@ -29,6 +29,8 @@ Columns:
 - greek: the word in Greek letters, or - if a character has no place in the notation
 - problems: why the word cannot be right as Greek (see `problems`), or -
 - example: an ID, and the word in its context
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import collections

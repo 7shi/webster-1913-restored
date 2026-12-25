@@ -7,11 +7,11 @@ relevant section here.
 ## 1. Goal
 
 1. Repair the etymologies of Gutenberg #29765 (the single-file edition of Webster 1913) by
-   combining it with the split edition (#660 to #670), and publish the result as **patches**.
-2. Extract **TSV files** from the patched text: headwords, etymologies, their segments, their
+   combining it with the split edition (#660 to #670), and publish the **repaired text**.
+2. Extract **a JSONL file** from the repaired text: headwords, pronunciations, etymologies, their segments, their
    cross-references, and the Latin, Greek and German words in them.
 3. The EJDict project (an English-Japanese dictionary, a separate repository) then imports a
-   pinned version of the TSV files. The import itself is **not** part of this project.
+   pinned version of the JSONL file. The import itself is **not** part of this project.
 
 What EJDict needs in the end is the Latin (`L.`), Greek (`Gr.`) and German (`G.`) words that
 Webster gives.
@@ -25,8 +25,8 @@ Webster gives.
 | 2. Combine the two editions, first patch | done |
 | 3. TSV from the patched text | done |
 | 4. Fill in the Greek, second patch, and correct known words, third patch | done, except the supplement |
-| Pronunciations from the scan | in progress |
-| 5. Release | not started |
+| Pronunciations from the scan | done, except the supplement |
+| 5. Release | **next**: the files are made; the history is to be put in order, then published |
 
 `git log` and `git status` show what has been committed.
 
@@ -47,7 +47,7 @@ Webster gives.
 - Where filled-in text may come from:
   - **Transcribed from a page image: anyone may do it**, Claude, a closed model or an open one. The printed
     book is in the public domain, and so is a faithful copy of it, like the text of #673 without its tags.
-    It must be what the image shows, with the image recorded.
+    It must be what the image shows; `data/pages.tsv` leads to the image.
   - Guessed without the image: do not adopt strings composed by Claude or a closed model, which may only
     judge and select. Those of an open model may be adopted if its license allows it.
 - The maintainer runs all local LLM jobs. Do not call a local LLM; prepare the script, check it
@@ -58,15 +58,21 @@ Webster gives.
 
 ## 4. Layout
 
+There are two parts. The **build** makes the release from #29765 and `data/`. The **analysis** found out what is in `data/`. It is kept to show
+the work. Its tables are in `work/analysis/` and `work/tables/`, only on the maintainer's machine; they name an etymology by an ID as `aam#1` and
+have the reader and the image of each reading. `data/` was converted from them once (section 7, phase 5), and the steps of the
+analysis do not write there.
+
 | Path | In git | Content |
 | :--- | :--- | :--- |
-| `data/` | yes | The results. `head` and `n`, the number among the entries with the same headword, name an entry |
 | `src/webster_1913/sources.py` | yes | Source texts: URLs, pinned hashes, fetch, verify |
 | `src/webster_1913/cli.py` | yes | Command line entry point |
 | `src/webster_1913/text.py`, `tables.py` | yes | Shared helpers: loading and paragraphs, TSV files |
 | `src/webster_1913/split.py`, `single.py` | yes | Extraction from each edition |
 | `src/webster_1913/merge.py`, `segment.py`, `links.py`, `langs.py` | yes | The steps, one subcommand each |
 | `src/webster_1913/align.py`, `combine.py` | yes | Phase 2, steps 1 and 2: differences word by word, and the rules |
+| `data/` | yes | The tables of the build, described in `repair.py`, `tsv.py` and `jsonl.py` |
+| `src/webster_1913/repair.py` | yes | The build: puts the etymologies of `data/` into #29765 |
 | `tests/` | yes | Unit tests, and `compare_baseline.py` for the regression check |
 | `src/webster_1913/greek.py` | yes | The Greek transliteration: conversion and check (section 6) |
 | `sources/pg*.txt` | no | The 13 source texts |
@@ -83,22 +89,25 @@ Webster gives.
 | `work/analysis/split-only.tsv` | no | Verdict on each etymology found only in the split edition (step 4) |
 | `work/analysis/extra-places.tsv` | no | Places of #29765 that the extraction does not reach, with old and new text |
 | `src/webster_1913/fill.py` | yes | Phase 4: filling the open words with what was read in the scan |
-| `src/webster_1913/tsv.py` | yes | Phase 3: the tables of the patched text |
+| `src/webster_1913/tsv.py` | yes | The build, from phase 3: extracts and analyses the etymologies of the repaired text |
 | `src/webster_1913/ask.py` | yes | Phase 4: questions to an open model |
 | `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
 | `src/webster_1913/reading.py` | yes | Phase 4: comparing the transcriptions with the etymologies |
 | `scripts/ocr.sh` | yes | Phase 4: GLM-OCR on the pictures, and the comparison |
 | `src/webster_1913/pron.py`, `pron_more.py`, `pron_forms.py`, `pron_rest.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
+| `scripts/build.sh`, `scripts/release.sh`, `scripts/release/`, `CHANGELOG.md` | yes | Phase 5: make everything, and pack the files of the release |
+| `README.md`, `docs/` | yes | The README is for those who want the files; `docs/history.md` tells how they were made, `docs/jsonl.md` describes the JSONL |
 | `prompts/pronunciations.md` | yes | The instructions for the reader of the sheets |
 | `work/pron/` | no | The sheets and what was read from them, one directory for each run |
 | `work/analysis/trial-readings.tsv` | no | The open words of the trial, read from the pictures, to measure the readers |
 | `sources/scan/` | no | PDF and `djvu.xml` of `webstersinternat00port`, from the Internet Archive |
 | `work/scan/` | no | Word positions, and the pictures of the etymologies |
-| `work/tsv/` | no | Output of `tsv` |
+| `work/tsv/` | no | The tables of `tsv.py`, written by `export` |
 | `work/answers/` | no | Answers of the models, one directory for each model and setting (`ask -o`) |
-| `patches/` | no | The three patches for the etymologies and their evidence, written by `patch` |
-| `patches/pronunciations.patch` | no | The patch with the pronunciations, written by `pron-patch` |
-| `src/webster_1913/pron_table.py`, `work/analysis/pronunciations.tsv` | yes | The table of the pronunciations, and the patch from it |
+| `patches/` | no | The three patches for the etymologies and their evidence, written by `patch`; the one for the pronunciations, written by `pron-patch` |
+| `src/webster_1913/jsonl.py` | yes | Phase 5: the JSONL, and the text made from it |
+| `work/release/` | no | The files of the release |
+| `src/webster_1913/pron_table.py` | yes | The table of the pronunciations, and the patch from it |
 | `work/analysis/greek-suspects.tsv` | no | Transliterated words that look misprinted, found by reading |
 | `work/tables/` | no | Output of the steps |
 | `work/reference/scripts/` | no | Working scripts from EJDict, ported in phase 1 |
@@ -429,6 +438,8 @@ Found on the way:
 Unresolved places keep `&?;`, so that the first patch contains only what the two editions support.
 
 ### Phase 3: TSV from the patched text (done)
+
+This is how it was until phase 5. Now `tsv.py` is a part of `export`, and reads `data/unlabelled.tsv` in place of `split-only.tsv`.
 
 `tsv` applies the patch in memory and extracts everything from the result, so that the patch and the
 tables cannot disagree: `heads`, `etymologies`, `segments`, `links` and `langs` in `work/tsv/`. Two data
@@ -763,7 +774,7 @@ table, without the entries with several headwords. 85,342 of the 85,405 have a l
 84,680 have a pronunciation, 84,622 both. 699 of the headwords are spelled otherwise in the two editions, mostly by a misprint of
 #673 (`Dri"mays`, `Drimys`). Of these the 45 with the least likeness of the text and 40 others drawn at random were looked at: all
 are right. `pron-patch` writes `patches/pronunciations.patch` (19 MB) from that table; it comes on top of the three others. It is not in
-git, since the table gives it at any time; it belongs to the release.
+git, since the table gives it at any time.
 
 Two checks of the readings came out of this:
 
@@ -863,14 +874,60 @@ are damaged or misprinted in one of the editions, many of them with œ.
 
 ### Phase 5: release
 
-Publish the patches and the TSV files under a version tag, stating the body hash they apply to.
-After that, EJDict pins the version, imports the TSV files, and drops its own `webster_*.py`.
+The release has two files, each in a zip: the whole text for readers, and a JSONL with the headwords, pronunciations and
+etymologies for programs. Diffs are of no use to most people, so the patches are not published.
+
+- **The tables of `data/`** have one way to name an entry, that of the JSONL: `head` and `n`, the number among the entries with the same
+  headword; then `etym`, the number of the etymology in the entry, and in `fills.tsv` `item`, the number of the unknown word. The analysis had
+  two sorts of IDs (`work/tables/` and `work/tsv/`), which looked alike and were not the same.
+- They were converted by a script for this one time, which is not in git. The release made from them was the same as before, byte by byte.
+- `editions/` has only the pieces that the comparison of the editions changed: 18,365 rows. `fills.tsv` has 14,531 rows: one of an entry that
+  #29765 lacks (*pack*) is left out, and one is there twice, since *kinesipathy* has two entries. `print-corrections.tsv` had 2,947: four of 2,951 are left out
+  (*fluke*, twice, and *oat*, which #29765 lacks, and one for a second form of *sirup*).
+- **Left out:** the reader (the numbers are in `docs/history.md`), the image, the line, and all tables that only served the comparison. `pages.tsv` replaces the
+  image: derived from it, the image was right for 93,257 of 93,458 headwords, 10,319 of 10,370 other forms, and about 98% of the fills.
+- 93 headwords and 95 forms with a pronunciation in #673 have no place in #29765. Their `n` is `-`.
+- `unlabelled.tsv` has the 24 etymologies without a label that the rules do not find, among them *sear* and *skayles*, and one note.
+- `jsonl.py` writes both files (`export`). The same etymology at two places is given twice, so there are 55,230 against 55,152 in `etymologies.tsv`.
+- The text of the release is made from the JSONL and #29765 alone (`restore`), and its etymologies are compared with those of
+  the text of `repair.py`: all words are the same. So nothing is missing in the JSONL.
+- 15,895 etymologies have the old text (`was`), 87 of them also `now`, where the brackets are not as usual. In 10
+  entries a pronunciation belongs to a later occurrence of the word (`skip`).
+- 126 references name a sense (`See Great, 10`); the number is kept as `sense`.
+
+The conversion showed that six readings had never reached the text, because the etymology there was not the one that the analysis
+had in mind: *orgies* (`ὄργια`, `ἔργον`), *foe* (`fāh`), *frampel* (`ffromfol`), *sear* (`sorēn`) and *toss* (`tos a`, printed so,
+where the table had `tos`). They were put in afterwards, and nothing else in the release changed.
+
+Three more corrections had lost an `a` that was run together with the word before: `filum a thread` (*filigrain*), `fiche a peg`
+(*fish*, n.) and `huck a hook` (*huckle*). They were found by looking for corrections that only drop a short word, compared with
+the scan, and put right.
+
+**Marks of lost letters that a rule had dropped, done:** where #673 has a mark of a lost letter (`men&?;`), the rule `known` of `stripped.py` kept our word if
+it is known elsewhere, and the place was never read (*moon*: `Lith. men`, printed `menů`). 34 of the 55 such places were still
+as before in the etymologies, or looked so. Claude Opus 5.6 compared all 34 with the pictures: 11 etymologies are corrected, 12 rows, which makes 2,959 in
+`print-corrections.tsv`. In three of them only the punctuation or a capital was wrong (*aglet*, *fragrant*, *path*). The others are as printed.
+
+No file in git is larger than 600 KB. So the pronunciations of the headwords are split by the first letter, and `editions/` in
+two. To prepare a release, run `scripts/build.sh`, the tests, and `scripts/release.sh`.
+**Next:** the maintainer wants to put the history in order before the first push. The repository, the tag and the release are up to them.
+
+The supplement of 1913 stays as it is: the scan does not have it, and the maintainer has dropped it.
+
+The Project Gutenberg terms were read on 2026-12-25 (the pages on the license and on permissions):
+
+- The trademark rules allow only verbatim copies under the name, so a changed text must lose all references to
+  Project Gutenberg before it is passed on. The files of the release have none: header and footer are cut off, and
+  the only Gutenberg in the text is the printer.
+- Naming the source needs no permission, not even for commercial use.
+
+After the release, EJDict pins the version, imports the JSONL, and drops its own `webster_*.py`.
 
 ## 8. Decisions
 
 Made:
 
-- The project is separate from EJDict, and EJDict consumes only the TSV files.
+- The project is separate from EJDict, and EJDict consumes only the JSONL file.
 - The target of the patch is the single-file edition, #29765.
 - Where the editions agree, take the text; where they do not, combine them.
 - The patches cover etymologies only. Definitions can follow later as a separate patch.
@@ -879,14 +936,9 @@ Made:
   etymologies) are converted too, so that the notation is uniform.
 - ȝ is written `&?;` until the page image has been read: #29765 has `ý`, and neither edition has the
   letter.
+- License: CC0 for the code and the data. The source texts and the pictures are not redistributed.
 - The format is a unified diff on the body, plus a table with the evidence for each change. Both are
   generated from the same data.
-
-Open. Ask the maintainer before the phase in brackets; the recommendation is not a decision:
-
-- [5] License of the code and the data. Recommended: CC0 for the data, like EJDict. Before
-  publishing, check the Project Gutenberg terms, especially on the use of its name, and do not
-  redistribute the source texts in this repository.
 
 ## 9. Starting a session
 

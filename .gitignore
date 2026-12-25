@@ -12,6 +12,6 @@ wheels/
 # Gutenberg source texts (see PLAN.md; fetch with `uv run webster-1913 fetch`)
 /sources/
 
-# Intermediate data and reference material
+# Intermediate data, reference material, and what scripts/build.sh writes
 /work/
 /patches/

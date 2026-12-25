@@ -22,6 +22,8 @@ looked for between two that are certain. Among equal headwords the part of speec
 `pron-patch` writes patches/pronunciations.patch from this table and that of pron_form_table.py, and from nothing else. It
 comes on top of the three patches for the etymologies. The bracket goes after the headword or the form, in place of what is
 left of the old one.
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import bisect

@@ -1,12 +1,15 @@
-"""Extract the tables from the patched #29765, and from nothing else.
+"""Extract the etymologies from the repaired text of #29765 (see repair.py), and analyse them.
 
-The patches are applied in memory, and the tables are written to work/tsv/: heads, etymologies,
-segments, links and langs. The last three have the same columns as those of the steps with these names.
+The tables are written to work/tsv/: heads, etymologies, segments, links and langs. The last three have the same
+columns as those of the steps with these names. jsonl.py makes the JSONL from them.
 
-- A line is a line of the patched body, counted from the line after the START marker. In heads.tsv
+- A line is a line of the repaired body, counted from the line after the START marker. In heads.tsv
   the position is this number with six digits
 - An ID is spelling#number, numbered in the order of appearance. Equal etymologies of one spelling
-  share an ID. The IDs are not those of work/tables/
+  share an ID. The IDs are not those of work/tables/, and stay in work/
+
+data/unlabelled.tsv has what the rules do not see, by entry: etymologies without a label, and one note that looks
+like an etymology.
 
 The kinds of etymologies.tsv:
 
@@ -25,10 +28,11 @@ import collections
 import difflib
 import re
 import sys
+from collections.abc import Iterable, Iterator
 
-from webster_1913 import langs, links, patch, segment, single, sources, split
+from webster_1913 import langs, links, segment, single, split
 from webster_1913.sources import ROOT
-from webster_1913.tables import use, write_table
+from webster_1913.tables import read_data, use, write_table
 from webster_1913.text import ONLY_NOTE, paragraphs, pos_of
 
 OUTPUT = ROOT / "work" / "tsv"
@@ -81,22 +85,30 @@ def inner(lines: list[str], known: set[tuple[int, int]]) -> list[tuple[tuple[int
     return out
 
 
+Name = tuple[str, int]
+
+
+def numbered(heads: Iterable[str]) -> Iterator[Name]:
+    """Return the headwords with their numbers, 1 for the first entry with this headword. They name the entries."""
+    count: collections.Counter[str] = collections.Counter()
+    for head in heads:
+        count[head] += 1
+        yield head, count[head]
+
+
 def unlabelled(
-    lines: list[str], blocks, known: set[tuple[int, int]], present: set[tuple[str, str]]
+    lines: list[str], blocks, known: set[tuple[int, int]], wanted: dict[Name, list[str]]
 ):
     """Return the [...] without Etym: that are known to be etymologies, as (place, kind, etymology)."""
-    wanted = collections.defaultdict(list)
-    for form, text in present:
-        for f in split.norm(form), *(split.norm(w) for w in re.split(r"; | or |  ", form)):
-            wanted[f].append(text)
+    names = list(numbered(b[1] for b in blocks))
     starts = [b[0] for b in blocks]
     out = []
     for at, b in paragraphs(lines):
-        t = " ".join(b)
-        k = bisect.bisect_right(starts, at) - 1
-        texts = [x for w in blocks[k][1].split(";") for x in wanted.get(split.norm(w), ())]
-        for m in re.finditer(r"(?<!Etym: )\[([^\[\]]+)\]", t) if texts else ():
+        texts = wanted.get(names[bisect.bisect_right(starts, at) - 1], ())
+        t = " ".join(b) if texts else ""
+        for m in re.finditer(r"(?<!Etym: )\[([^\[\]]+)\]", t):
             start = single.locate(at, b, m.start(1))
+            # a word may still be open here, or wrong
             if start not in known and any(
                 difflib.SequenceMatcher(None, m[1], x, False).ratio() > 0.9 for x in texts
             ):
@@ -105,18 +117,19 @@ def unlabelled(
     return out
 
 
-def collect(
-    lines: list[str], notes: set[tuple[str, str]], present: set[tuple[str, str]]
-) -> list[Place]:
-    """Return all etymologies in the order of the text.
-
-    `notes` and `present` are (spelling, text): what is not an etymology in spite of its place, and
-    what is one without the label.
-    """
+def collect(lines: list[str]) -> list[Place]:
+    """Return all etymologies in the order of the text."""
     result, _, places = single.scan(lines)
     texts = dict(result)
     blocks = single.blocks(lines)
     starts = [b[0] for b in blocks]
+    names = list(numbered(b[1] for b in blocks))
+    wanted, notes = collections.defaultdict(list), set()
+    for head, n, kind, text in read_data("unlabelled"):
+        if kind == "note":
+            notes.add(((head, int(n)), text))
+        else:
+            wanted[head, int(n)].append(text)
     found: list[Place] = []
     for i, _, start, _ in places:
         if texts[i] == "-":
@@ -128,14 +141,16 @@ def collect(
     for start, form, _, _ in found:
         spelling.setdefault(bisect.bisect_right(starts, start[0]) - 1, form)
     known = {f[0] for f in found}
-    for start, kind, text in inner(lines, known) + unlabelled(lines, blocks, known, present):
+    for start, kind, text in inner(lines, known) + unlabelled(lines, blocks, known, wanted):
         k = bisect.bisect_right(starts, start[0]) - 1
         form = spelling.get(k) or single.clean_heads(blocks[k][1].lower())
         found.append((start, form, kind, text))
-    return [
-        (start, form, "note" if is_note(text) or (form, text) in notes else kind, text)
-        for start, form, kind, text in sorted(found)
-    ]
+    out = []
+    for start, form, kind, text in sorted(found):
+        name = names[bisect.bisect_right(starts, start[0]) - 1]
+        note = is_note(text) or (name, text) in notes
+        out.append((start, form, "note" if note else kind, text))
+    return out
 
 
 def tables(lines: list[str], places: list[Place]):
@@ -167,15 +182,9 @@ def tables(lines: list[str], places: list[Place]):
     return heads, rows, full
 
 
-def main() -> None:
-    try:
-        data = patch.patched_source(sources.path(sources.SINGLE))
-    except (OSError, ValueError) as e:
-        sys.exit(f"#29765: {e}")
-    lines = sources.body(data)
-    heads, rows, full = tables(
-        lines, collect(lines, patch.read_verdict("note"), patch.read_verdict("present"))
-    )
+def write(lines: list[str], places: list[Place]) -> None:
+    """Write the tables of the repaired body, with its etymologies as collect() returns them."""
+    heads, rows, full = tables(lines, places)
     with use(OUTPUT):
         write_table("heads", heads)
         write_table("etymologies", rows)

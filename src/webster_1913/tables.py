@@ -1,6 +1,6 @@
 """Reading and writing the TSV files.
 
-The steps work in work/tables/. `use` sends them to another directory, for the tables of the patched text.
+`read_data` reads the tables of data/. The steps work in work/tables/. `use` sends them to another directory, for the tables of the patched text.
 """
 
 import sys
@@ -100,3 +100,13 @@ def write_table(name: str, rows: Iterable[Sequence[str]]) -> None:
             if any(c in v for v in r for c in "\t\n"):
                 sys.exit(f"{path}: a value contains a tab or a newline: {r}")
             f.write("\t".join(r) + "\n")
+
+
+def read_data(name: str) -> list[list[str]]:
+    """Return the rows of a table of data/, without the header. A large one is a directory with a file for some letters."""
+    path = ROOT / "data" / name
+    out = []
+    for file in sorted(path.glob("*.tsv")) if path.is_dir() else [path.with_suffix(".tsv")]:
+        with file.open(encoding="utf-8", newline="\n") as f:
+            out += [line.rstrip("\n").split("\t") for line in f][1:]
+    return out

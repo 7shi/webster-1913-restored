@@ -50,7 +50,7 @@ class Fill(unittest.TestCase):
 
     def test_the_files_fit_the_etymologies(self):
         if not fill.FILLS.exists():
-            self.skipTest("no fills.tsv")
+            self.skipTest("no fills")
         for i, rows in fill.evidence().items():
             for old, new, reader, image in rows:
                 self.assertIn("&?;", old, i)

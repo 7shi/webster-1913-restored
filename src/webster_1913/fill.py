@@ -31,6 +31,8 @@ wrong as well, or the words may be aligned wrongly. All of them were compared wi
   also has a few broken words that the comparison does not show. It is written by hand, and goes to the third
   patch (see patch.py). It also has words of etymologies that no reader saw, where two OCR texts agree against ours
 - work/analysis/print-kept.tsv has the others, which stay as they are: id, text, read, reason
+
+A step of the analysis. Its IDs, as `aam#1`, and its line numbers are not in data/, see repair.py.
 """
 
 import argparse
@@ -190,18 +192,23 @@ def read_pieces(path: Path) -> list[list[str]]:
 
 
 def put_pieces(texts: dict[str, str], path: Path) -> dict[str, str]:
-    """Replace the pieces of a file. Each must occur once in the etymology, and none may overlap."""
+    """Replace the pieces of a file."""
+    return put_rows(texts, read_pieces(path), str(path))
+
+
+def put_rows(texts: dict, rows: list, name: str) -> dict:
+    """Replace pieces of the texts. Each must occur once in the etymology, and none may overlap."""
     places = collections.defaultdict(list)
-    for i, text, result, *_ in read_pieces(path):
+    for i, text, result, *_ in rows:
         if texts[i].count(text) != 1:
-            raise ValueError(f"{path}: {i} has {text} {texts[i].count(text)} times")
+            raise ValueError(f"{name}: {i} has {text} {texts[i].count(text)} times")
         places[i].append((texts[i].index(text), text, result))
     out = dict(texts)
     for i, found in places.items():
         done, at = "", 0
         for start, text, result in sorted(found):
             if start < at:
-                raise ValueError(f"{path}: {i}: {text} overlaps another piece")
+                raise ValueError(f"{name}: {i}: {text} overlaps another piece")
             done += texts[i][at:start] + result
             at = start + len(text)
         out[i] = done + texts[i][at:]

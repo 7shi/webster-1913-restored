@@ -1,6 +1,7 @@
 """Tests of the extraction from the patched text."""
 
 import unittest
+from unittest import mock
 
 from webster_1913 import langs, tsv
 from webster_1913.segment import segment
@@ -40,7 +41,14 @@ Dump"y, a. Etym: [
 
 class Extraction(unittest.TestCase):
     def test_kinds(self):
-        found = tsv.collect(TEXT, set(), {("blaze", "Cf. D. bles.")})
+        rows = [
+            ["BLAZE", "1", "sense", "Cf. D. bles."],
+            ["STYLE", "1", "note", "L. stilus a style."],
+        ]
+        with mock.patch.object(tsv, "read_data", lambda _: rows[:1]):
+            found = tsv.collect(TEXT)
+        with mock.patch.object(tsv, "read_data", lambda _: rows):
+            self.assertEqual(tsv.collect(TEXT)[0][2], "note")
         self.assertEqual(
             [(form, kind, text) for _, form, kind, text in found],
             [

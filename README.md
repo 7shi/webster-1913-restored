@@ -1,133 +1,130 @@
 # webster-1913-restored
 
-Repairs the etymologies in the single-file Project Gutenberg edition of
-*Webster's Revised Unabridged Dictionary* (1913), and extracts them as TSV.
+This unofficial project restores what the plain text of *Webster's Unabridged Dictionary* (1913) had lost: the Greek and other words
+in its etymologies, and nearly all of its pronunciations. It is based on [#29765](https://www.gutenberg.org/ebooks/29765) from Project
+Gutenberg.
 
-Project Gutenberg has two editions of this dictionary:
+> [!IMPORTANT]
+> **The repair is not complete.** Large language models read what was missing, above all the Greek and the pronunciations, in a scan
+> of the printed book, and only a part of what they read was checked. Where the sources lack a word, or it could not be made out,
+> the text still has a gap, often written `&?;`. The definitions were not repaired. See [What is still wrong](#what-is-still-wrong).
 
-| Edition | Ebooks | Etymologies |
+## Download
+
+The files are in the [releases](../../releases).
+
+| File | Content | Size |
 | :--- | :--- | :--- |
-| Single file | #29765 | Most Greek words are missing, often together with the English around them |
-| Split | #660 to #670 | Greek is transliterated or marked as missing (`&?;`), and the English is intact, but some accented vowels are missing |
+| `webster-1913-txt.zip` | The whole dictionary as plain text (UTF-8), for reading and searching | 11 MB, unpacked 30 MB |
+| `webster-1913-jsonl.zip` | Only headwords, parts of speech, pronunciations and etymologies, for programs. See [its description](docs/jsonl.md) | 5 MB, unpacked 34 MB |
 
-For example, *polygraph*:
+## What was repaired
 
-```text
-#29765  Gr. polygraphe.
-#666    Gr. &?; writing much; poly`s much, many + &?; to write: cf. F. polygraphe.
-```
+Along with the Greek, #29765 often lost the English around it, and many marks on the letters. 15,895 etymologies were repaired, and
+103,578 pronunciations put back. In these examples the changes are in bold.
 
-An earlier state of the split edition, #673, still has many of the accented vowels; only its text is used,
-without its tags. This project combines the editions, fills in what is missing from both, and will publish
+In the headwords and pronunciations, `"` is the mark of the heavy accent, not a misprint: `Ath"lete` is printed *Ath′lete* in the book.
+See [the signs](#the-signs-of-the-pronunciations).
 
-1. patches for the single-file edition, and
-2. TSV files of the etymologies, extracted from the patched text.
+**Greek, and the English that was lost with it** ([page in the scan](https://archive.org/details/webstersinternat00port/page/n213))
 
-**Status:** both patches are written. The first repairs what the editions support. The second fills in what is missing
-from all of them, as read in a scan of the printing of 1898. Nothing has been released. See [PLAN.md](PLAN.md).
+Before:
 
-## Usage
+> Ath"lete, n. Etym: [L. athleta, Gr. wed: cf. F. athlète.]
 
-Requires [uv](https://docs.astral.sh/uv/). There are no other dependencies.
+After:
 
-```sh
-uv run webster-1913 fetch    # download the source texts into sources/ and verify them
-uv run webster-1913 verify   # verify only
-```
+> Ath"lete **(ăth"lēt)**, n. Etym: [L. athleta, Gr. **ἀθλητής prizefighter, fr. ἀθλεῖν to contend for a prize, ἆθλος, Hom. ἄεθλος,
+> contest, ἆθλον prize; fr. the same root as E.** wed: cf. F. athlète.]
 
-The extraction runs in steps, in this order. Each step reads the output of the previous ones, and
-writes TSV files into `work/tables/`:
+**A pronunciation with only its consonants left, and wrong or missing words** ([page in the scan](https://archive.org/details/webstersinternat00port/page/n456))
 
-```sh
-uv run webster-1913 merge    # base.tsv, etym.tsv, heads.tsv
-uv run webster-1913 segment  # segments.tsv
-uv run webster-1913 links    # links.tsv
-uv run webster-1913 langs    # langs.tsv
-uv run webster-1913 align    # diffs.tsv
-uv run webster-1913 combine  # changes.tsv, review.tsv, combined.tsv
-uv run webster-1913 greek    # greek.tsv, converted.tsv
-uv run webster-1913 stripped # stripped.tsv, repaired.tsv
-uv run webster-1913 ranges   # ranges.tsv
-uv run webster-1913 patch    # patches/: editions.patch, scan.patch, print.patch, and a table of evidence for each
-uv run webster-1913 queue    # queue.tsv
-uv run webster-1913 tsv      # work/tsv/: the tables of the patched text
-```
+Before:
 
-| File | Content |
+> Crane (krn), n. Etym: [AS. cran; akin to D. & LG. craan, G. kranich, krahn (this in sense 2), Gr. grus, W. & Armor. garan,
+> OSlav. zerav, Lith. gerve, Icel. trani, Sw. trana, Dan. trane. Geranium.]
+
+After:
+
+> Crane **(krān)**, n. Etym: [AS. cran; akin to D. & LG. **kraan**, G. kranich, krahn (this in sense 2), Gr. **γέρανος, L.** grus, W. &
+> Armor. garan, OSlav. **zeravĭ**, Lith. gerve, Icel. trani, Sw. trana, Dan. trane. **√24. Cf.** Geranium.]
+
+**Marks on the letters** ([page in the scan](https://archive.org/details/webstersinternat00port/page/n1059))
+
+Before:
+
+> Moon, n. Etym: [OE. mone, AS. mona; akin to D. maan, OS. & OHG. mano, G. mond, Icel. mani, Dan. maane, Sw. måne, Goth. mena, Lith.
+> men, L. mensis month, Gr. mas moon, month; prob. from a root meaning to measure (cf. Skr. ma to measure), from its serving to
+> measure the time. \*271. Cf. Mete to measure, Menses, Monday, Month.]
+
+After:
+
+> Moon **(mo͞on)**, n. Etym: [OE. mone, AS. **mōna**; akin to D. maan, OS. & OHG. **māno**, G. mond, Icel. **māni**, Dan. maane, Sw. måne,
+> Goth. **mēna**, Lith. **menů**, L. mensis month, Gr. **μήνη moon, μήν month, Skr. mās** moon, month; prob. from a root meaning to measure
+> (cf. Skr. **mā** to measure), from its serving to measure the time. **√271.** Cf. Mete to measure, Menses, Monday, Month.]
+
+## What is still wrong
+
+- Words and pronunciations may be wrong with nothing in the text to show it, since only a part was checked. In samples of the
+  pronunciations about 0.5% were wrong, before the last corrections.
+- The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 246 etymologies (of 55,230)
+  that still have an unknown word, `&?;`, are there.
+- In the main part, 706 headwords and 134 inflected forms should have a pronunciation that could not be found or read.
+- Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).
+- The definitions are as they were, with their mistakes.
+
+## The signs of the pronunciations
+
+They are as printed, and so is what they leave out: a bracket often has only the part that differs from the entry before, as `(-grȧf)`.
+
+| Sign | Meaning |
 | :--- | :--- |
-| `base.tsv` | Etymologies, mainly from the split edition, beside their counterparts in #29765 |
-| `etym.tsv` | ID and etymology only |
-| `heads.tsv` | All headwords, with the IDs of their etymologies |
-| `segments.tsv` | Etymologies cut by role: origin, composition, cognate, comparison, reference, note |
-| `links.tsv` | Headwords that references, derivations and compositions point to, with all candidates |
-| `langs.tsv` | Latin, Greek and German words, each marked as explicit, inherited, missing, and so on |
-| `diffs.tsv` | Differences between the two editions, word by word, with their kind |
-| `changes.tsv` | The decision for each difference: the rule, and the edition it was taken from |
-| `review.tsv` | The differences that are still open, with their context |
-| `combined.tsv` | The combined etymologies; undecided places keep the text of #29765 |
-| `greek.tsv` | The transliterated Greek words, in Greek letters, with what looks wrong |
-| `converted.tsv` | All etymologies after combining, with Greek letters |
-| `stripped.tsv` | Words that differ in #673, an earlier state of the split edition, read without its tags |
-| `repaired.tsv` | All etymologies, completed with #673: the text of the patch |
-| `ranges.tsv` | The place of each etymology in the body of #29765 |
-| `queue.tsv` | The places that still have to be read: `&?;`, doubtful Greek, and the like |
+| `a+ e+ i+ o+ u+` | A macron with a short upright on it, as in *senate*, *event* |
+| `_a_ _e_` | A vowel in italics, as in *final*, *recent* |
+| `"` and `` ` `` | The heavy and the light accent, after the syllable |
+| `'` | A vowel that is hardly heard, as in *evil* `(ē"v'l)` |
+| `o͞o o͝o`, `a̤ ṳ ụ` | As in *food*, *foot*; *all*, *rude*, *full* |
+| `ṉ`, `ŧh`, `ɴ` | *n* as in *ink*, *th* as in *then*, a nasal vowel as in French |
+| `*` | In headwords: the end of a syllable |
 
-Differences that no rule decides are decided by reading, in `work/analysis/decisions.tsv`.
-Readings of #673 that two models chose are in `work/analysis/readings.tsv`.
-The words read in the scan are in `work/analysis/fills.tsv` and `work/analysis/hand-fills.tsv`, with the reader and the image.
-Known words that were read differently are in `work/analysis/print-differences.tsv`. Each was compared with the picture: the
-confirmed ones are in `work/analysis/print-corrections.tsv`, the others in `work/analysis/print-kept.tsv`, with the reason.
-The corrections also have words on which two OCR texts of the scan agree against ours, each compared with the picture;
-`work/analysis/ocr-kept.tsv` has those where the printings may differ.
+## Sources
 
-## The patches
+**The text that was repaired.** The files here are this text with changes:
 
-`patches/editions.patch` repairs the etymologies of #29765 with the text of the split edition, and
-`patches/editions.tsv` has the evidence for each place. `patches/scan.patch` comes on top of it. It fills in
-the words that no edition has, mostly Greek, as they are printed in *Webster's International Dictionary*
-(1898). Language models read them on the page images; `patches/scan.tsv` gives the reader and the
-image for each place. Only samples of these were checked.
+- [#29765 *Webster's Unabridged Dictionary*](https://www.gutenberg.org/ebooks/29765)
 
-`patches/print.patch` comes on top of the second. It corrects words that are not marked as unknown, but are printed
-otherwise in that scan (`skanus`, printed `skauns`). Each was compared with the picture by a language model;
-`patches/print.tsv` has the evidence. To write a copy with all three patches:
+**The printed book that was read.** The pronunciations, and the words that no text at Project Gutenberg has, come from this scan. Known words
+were corrected from it as well:
 
-```sh
-uv run webster-1913 apply sources/pg29765.txt pg29765-patched.txt
-```
+- [*Webster's International Dictionary*](https://archive.org/details/webstersinternat00port), printed in 1898, scanned by the Internet Archive
 
-The command refuses a file whose body is not the one that the patch was made for, or that has been
-patched already. `--editions-only` applies only the first patch, and `--no-corrections` the
-first two. What is still unknown is written `&?;`; most
-of it is in the supplement of 1913, which the scan does not have.
+This is an earlier printing than that of the text, which is of 1913. Apart from the supplement, which was added later, the two should be
+essentially the same: both have the main part of the revision of 1890, and comparisons of samples agree with that. Small corrections
+between the printings are possible.
 
-A position such as `66635952` is the ebook (`666`) followed by the line (`35952`), counted from the
-line after the `*** START` marker. The columns and values are described at the top of each module in
-`src/webster_1913/`.
+**For reference only.** These texts were compared with #29765 to find what it has lost. They are not the base of the files here:
 
-## Pronunciations
+- The same dictionary at Project Gutenberg in eleven parts:
+  - [#660 *The Gutenberg Webster's Unabridged Dictionary: Section A and B*](https://www.gutenberg.org/ebooks/660)
+  - [#661 *The Gutenberg Webster's Unabridged Dictionary: Section C*](https://www.gutenberg.org/ebooks/661)
+  - [#662 *The Gutenberg Webster's Unabridged Dictionary: Section D and E*](https://www.gutenberg.org/ebooks/662)
+  - [#663 *The Gutenberg Webster's Unabridged Dictionary: Section F, G and H*](https://www.gutenberg.org/ebooks/663)
+  - [#664 *The Gutenberg Webster's Unabridged Dictionary: Section I, J, K, and L*](https://www.gutenberg.org/ebooks/664)
+  - [#665 *The Gutenberg Webster's Unabridged Dictionary: Section M, N, and O*](https://www.gutenberg.org/ebooks/665)
+  - [#666 *The Gutenberg Webster's Unabridged Dictionary: Section P and Q*](https://www.gutenberg.org/ebooks/666)
+  - [#667 *The Gutenberg Webster's Unabridged Dictionary: Section R*](https://www.gutenberg.org/ebooks/667)
+  - [#668 *The Gutenberg Webster's Unabridged Dictionary: Section S*](https://www.gutenberg.org/ebooks/668)
+  - [#669 *The Gutenberg Webster's Unabridged Dictionary: Section T, U, V, and W*](https://www.gutenberg.org/ebooks/669)
+  - [#670 *The Gutenberg Webster's Unabridged Dictionary: Section X, Y, and Z*](https://www.gutenberg.org/ebooks/670)
+- [#673 *Webster's Unabridged Dictionary*](https://www.gutenberg.org/ebooks/673), an earlier state of these parts. Only its text was used, without its tags
 
-The editions have lost most of the pronunciations. They were read from the same scan by language models and are in
-`work/analysis/pronunciations.tsv`: 94,027 headwords with their line in #29765, the image and the reader. 706 are unknown (`?`).
-`work/analysis/pronunciations-forms.tsv` has 10,560 more of inflected forms and other words inside the entries (`pl. Apses (-sĕz)`);
-134 are unknown. The supplement is not included yet. Only a part was checked; an error rate of about 0.5% was
-measured in samples of the headwords. The notation is described in `src/webster_1913/pron.py`: `(ăk-sĕs"sa+-ry̆)`.
+## More
 
-The patch is not in the repository, as it is large. It is written from the two tables, and comes on top of the three others:
+- [How it was made](docs/history.md): the steps, the scripts and the tables, and how to make the files yourself
+- [The JSONL](docs/jsonl.md): its keys
+- [PLAN.md](PLAN.md): the rules of the work, the numbers, and what was checked
 
-```sh
-uv run webster-1913 pron-patch    # patches/pronunciations.patch
-uv run webster-1913 apply --pronunciations sources/pg29765.txt pg29765-patched.txt
-```
+## License
 
-`pron-places` finds the pronunciations on the pages, `pron-sheets` puts them on pictures for a reader, `pron-check` checks
-what was read, and `pron-table` and `pron-form-table` write the tables.
-`pron-accents` measures the heavy and light accents in the pictures, to find those that are wrong.
-
-## Tests
-
-```sh
-uv run python -m unittest discover -s tests
-```
-
-The checks in `tests/test_tables.py` are skipped until the source texts and the tables exist.
+The dictionary is in the public domain in the United States. What was added here, code and data, is under [CC0 1.0](LICENSE). This is
+an independent project, not affiliated with or endorsed by Project Gutenberg.

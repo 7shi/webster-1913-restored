@@ -1,7 +1,7 @@
 """Compare the tables of the patched text with those of the merged editions, and explain the rest.
 
     uv run webster-1913 patch
-    uv run webster-1913 tsv
+    uv run webster-1913 export
     uv run python tests/compare_patched.py
 
 Each etymology of repaired.tsv is looked up in work/tsv/etymologies.tsv by its spelling and text. Those

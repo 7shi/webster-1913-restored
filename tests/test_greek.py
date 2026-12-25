@@ -2,7 +2,7 @@
 
 import unittest
 
-from webster_1913.greek import convert, find, problems, read_suspects, replace
+from webster_1913.greek import SUSPECTS, convert, find, problems, read_suspects, replace
 
 
 class Convert(unittest.TestCase):
@@ -54,6 +54,8 @@ class Problems(unittest.TestCase):
             self.assertEqual(problems(word), [], word)
 
     def test_suspects_are_known_words(self):
+        if not SUSPECTS.exists():
+            self.skipTest("a table of the analysis is missing")
         for word, reason in read_suspects().items():
             self.assertIn(reason, ("breathing", "accent", "letters", "joined"))
             self.assertIsNotNone(convert(word), word)

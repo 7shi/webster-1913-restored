@@ -3,7 +3,7 @@
 import unittest
 
 from webster_1913.align import differences, kind
-from webster_1913.combine import REVIEW, Vocabulary, build, decide, read_decisions
+from webster_1913.combine import DECISIONS, REVIEW, Vocabulary, build, decide, read_decisions
 
 # words on which the editions agree, for the evidence of the rules
 AGREED = "limp limp from from blow blew blue bland glad sad mad kind "
@@ -93,6 +93,8 @@ class Combine(unittest.TestCase):
 
 class Decisions(unittest.TestCase):
     def test_nothing_is_added_to_the_texts_but_holes(self):
+        if not DECISIONS.exists():
+            self.skipTest("a table of the analysis is missing")
         for key, (split, _, source, result, reason) in read_decisions().items():
             self.assertIn(source, ("split", "single", "both", "inferred", "scan"), key)
             self.assertNotEqual(reason, "-", key)
