@@ -94,6 +94,7 @@ def readings() -> dict[str, tuple[str, str, str]]:
     read("run-12")
     fix("run-12/fixes.tsv")
     fix("run-13/fixes.tsv")  # brackets that were given to a neighbour
+    fix("run-14/fixes.tsv")  # or that belong to an inflected form
     return out
 
 

@@ -18,6 +18,7 @@ from webster_1913 import (
     patch,
     pron,
     pron_check,
+    pron_forms,
     pron_more,
     pron_rest,
     pron_table,
@@ -105,6 +106,10 @@ def main() -> None:
         "pron-more", help="find those of the entries that pron-places leaves out: pron-more.tsv"
     )
     pron_more.add_arguments(command)
+    command = commands.add_parser(
+        "pron-forms", help="find those of inflected forms and run-on words: pron-forms.tsv"
+    )
+    pron_forms.add_arguments(command)
     command = commands.add_parser("pron-check", help="check what the reader wrote: checked.tsv")
     pron_check.add_arguments(command)
     command = commands.add_parser(
@@ -130,6 +135,9 @@ def main() -> None:
         return
     if args.command == "pron-more":
         pron_more.work(args)
+        return
+    if args.command == "pron-forms":
+        pron_forms.work(args)
         return
     if args.command == "pron-check":
         pron_check.work(args)

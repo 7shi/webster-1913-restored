@@ -17,6 +17,7 @@ HEADERS = {
     "pron-places": ("line", "head", "old", "image", "boxes", "ocr"),
     "pron-rest": ("line", "head", "old", "image", "boxes", "ocr"),
     "pron-more": ("line", "head", "old", "image", "boxes", "ocr"),
+    "pron-forms": ("line", "head", "old", "image", "boxes", "ocr"),
     "base": (
         "id",
         "position",
