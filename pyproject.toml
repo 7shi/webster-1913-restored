@@ -4,21 +4,5 @@ version = "0.1.0"
 description = "Webster's Unabridged Dictionary (1913) with its etymologies and pronunciations restored"
 license = { text = "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication" }
 readme = "README.md"
-requires-python = ">=3.13"
-dependencies = [
-    "llm7shi>=0.35.3",
-    "pillow>=13.0.0",
-]
-
-[project.scripts]
-webster-1913 = "webster_1913.cli:main"
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
-
-[tool.uv.sources]
-llm7shi = { git = "https://github.com/7shi/llm7shi.git" }
-
-[tool.uv.build-backend]
-module-name = "webster_1913"
+requires-python = ">=3.10"
+dependencies = []
