@@ -9,9 +9,8 @@ wheels/
 # Virtual environments
 .venv
 
-# Gutenberg source texts (see PLAN.md; fetch with `uv run webster-1913 fetch`)
+# The source texts of the analysis for v0.1.0
 /sources/
 
-# Intermediate data, reference material, and what scripts/build.sh writes
+# The downloaded text, and what the Makefile writes
 /work/
-/patches/
