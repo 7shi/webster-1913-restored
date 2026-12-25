@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The etymology of *chastise*, which had `+` for `=`, and a space in `-izare`.
 - 154 etymologies that were not as in the print: misspelled Latin and German words, words that were missing, and `=` for `+`.
+- The etymology of *supernatant*, which had `supernatanus` for `supernatans`.
+- The adjective *anticlinal* was run together with the end of *anticlimax*, and is an entry of its own again.
 
 ## [0.2.0] - 2026-12-26
 
