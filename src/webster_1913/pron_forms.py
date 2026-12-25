@@ -29,6 +29,7 @@ from webster_1913.stripped import TARGET
 from webster_1913.tables import read_table, write_table
 
 BRACKET = re.compile(r"\((?:[^()]|\([^()]*\))*\)")
+INNER = re.compile(r"(?<=[( ])([^\s(\[,;:]+) (\([^()]*\))")  # `Crowed (Crown (kr?n), Obs.)`
 LOST = re.compile(r"[#?]")  # `(#)`, `(?)`, `(&?;)`, `(k?"z?)`
 MARK = r"(?:imp|p\. ?p|p\.? ?pr|vb\. ?n|pl|compar|comp|superl|sing|fem|pres|nom|poss|obj|object)\b"
 LANGUAGE = re.compile(
@@ -61,6 +62,7 @@ class Form(NamedTuple):
     old: str
     kind: str
     mark: str
+    start: int = 0  # of the bracket in the line
 
 
 def mark_of(before: str) -> str:
@@ -90,7 +92,8 @@ def kind_of(before: str, old: str) -> str:
         return (
             "inflected" if re.match(rf"\W*(?:\w+[. ]+){{0,3}}?{MARK}", near, re.IGNORECASE) else ""
         )
-    near = LANGUAGE.sub(",", before[before.rfind("]") + 1 :][-SPAN:])
+    near = BRACKET.sub(" ", before[before.rfind("]") + 1 :])  # those of the forms before
+    near = LANGUAGE.sub(",", near[-SPAN:])
     if re.search(rf"[;.,:)]\s*(?:{MARK}\W+)+(?:[^.;\[\]]*)$", near, re.IGNORECASE):
         return "inflected"
     if lost and (re.search(r'["`*]', word[1]) or len(before.split()) <= 4 and "[" not in before):
@@ -117,9 +120,11 @@ def forms(lines: list[str]) -> list[Form]:
             before = line[max(0, m.start() - 400) : m.start()]
             if kind := kind_of(before, m[0]):
                 number += 1
-                out.append(
-                    Form(n, number, WORD.search(before)[1], m[0], kind, mark_of(before[-SPAN:]))
-                )
+                head, old, start = WORD.search(before)[1], m[0], m.start()
+                if (inner := INNER.search(old)) and LOST.search(inner[2]):
+                    head, old, start = inner[1], inner[2], start + inner.start(2)
+                head = re.sub(r"^(?:pl|p|[EL]|Compar)\.(?=[\w-])", "", head)
+                out.append(Form(n, number, head, old, kind, mark_of(before[-SPAN:]), start))
     return out
 
 

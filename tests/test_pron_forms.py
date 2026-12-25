@@ -24,6 +24,12 @@ class Forms(unittest.TestCase):
     def test_plurals_of_two_languages(self):
         line = 'Nim"bus (?), n.; pl. L. Nimbi (#), E. Nimbuses (#). [L., a rain storm.]'
         self.assertEqual(self.found(line), [("Nimbi", "inflected"), ("Nimbuses", "inflected")])
+        line = 'Au*ro"ra (?), n.; pl. E. Auroras (&?;), L. Auroræ (&?;). [L. aurora.]'
+        self.assertEqual(self.found(line), [("Auroras", "inflected"), ("Auroræ", "inflected")])
+
+    def test_a_bracket_inside_a_bracket(self):
+        line = "Crow (?), v. i. [imp. Crew (#); p. p. Crowed (Crown (kr?n), Obs.); p. pr. Crowing.]"
+        self.assertEqual([f.head for f in forms([line])], ["Crew", "Crown"])
 
     def test_run_on_words_and_terms(self):
         self.assertEqual(

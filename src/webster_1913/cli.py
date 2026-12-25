@@ -18,6 +18,7 @@ from webster_1913 import (
     patch,
     pron,
     pron_check,
+    pron_form_table,
     pron_forms,
     pron_more,
     pron_rest,
@@ -57,6 +58,10 @@ STEPS = {
     "pron-table": (
         pron_table.table,
         "join what was read with the headwords of #29765: work/analysis/pronunciations.tsv",
+    ),
+    "pron-form-table": (
+        pron_form_table.table,
+        "the same for the inflected forms: work/analysis/pronunciations-forms.tsv",
     ),
     "pron-patch": (
         pron_table.write_patch,

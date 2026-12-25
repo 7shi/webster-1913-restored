@@ -19,14 +19,16 @@ Entries with several headwords have a row for each bracket. If they have one bra
 The headwords with a bracket come from #673 (see `entries` in pron.py and in pron_more.py). Both editions have the same order, so an entry is
 looked for between two that are certain. Among equal headwords the part of speech and the beginning of the text decide.
 
-`pron-patch` writes patches/pronunciations.patch from this table and from nothing else. It comes on top of the three patches
-for the etymologies. The bracket goes after the headword, in place of what is left of the old one.
+`pron-patch` writes patches/pronunciations.patch from this table and that of pron_form_table.py, and from nothing else. It
+comes on top of the three patches for the etymologies. The bracket goes after the headword or the form, in place of what is
+left of the old one.
 """
 
 import bisect
 import collections
 import difflib
 import itertools
+import pathlib
 import re
 import sys
 from typing import NamedTuple
@@ -36,6 +38,7 @@ from webster_1913.sources import ANALYSIS
 from webster_1913.text import load_text
 
 TABLE = ANALYSIS / "pronunciations.tsv"
+FORMS = ANALYSIS / "pronunciations-forms.tsv"  # see pron_form_table.py
 HEADER = ("line", "head", "pron", "image", "reader")
 TITLE = "Pronunciations of Project Gutenberg #29765 after print.patch, read from a scan of 1898"
 SONNET, OPUS = "Claude Sonnet 5.6", "Claude Opus 5.6"
@@ -49,6 +52,13 @@ LEFT = re.compile(
     rf" ?(\([^(),\[]*?(?=,? *{pron.PART})|\((?:[^()]|\([^()]*\))*\)|\(, (?:formerly|often) (?=,)"
     r"|\((?=[,;.]|\[or\])|\([^\W\d]?(?=\.? Etym:|\.?$))"
 )
+# the same after a form: `(-r. Etym:`, `(-Crania`, `( or Cloven (;`, `(Burnt (p. pr.`; words are not removed
+LEFT_FORM = re.compile(
+    r" ?(\([^()]*\)|\((?=[,;.\]]| or | ?\(| ?Etym:|p\. ?pr|$)|\([-\w\"`]{0,3} ?or -?\w{0,2}(?=\.)"
+    r"|\([-\w\"` ]{0,6}(?=\.? Etym:)|\((?:F\.|often pronounced) (?=[,.])|\(-?[a-z]{0,2}(?= or )"
+    r"|\(-[a-z]{0,2}?(?=[ .,;\]A-Z-]|$)|\(-?[a-z]{1,3}(?=[,;]|p\. ?pr)|\([a-z]{1,2}(?=\.$))"
+)
+WORDS = re.compile(r"[A-Z][\w.]*|\b(?:properly|used|sense)\b")
 SAME, LIKE = 0.45, 0.75  # least likeness of the texts of equal and of similar headwords
 SPELLING = 0.6  # least likeness of similar headwords
 SIZE = 110  # letters of the text that are compared
@@ -95,6 +105,7 @@ def readings() -> dict[str, tuple[str, str, str]]:
     fix("run-12/fixes.tsv")
     fix("run-13/fixes.tsv")  # brackets that were given to a neighbour
     fix("run-14/fixes.tsv")  # or that belong to an inflected form
+    fix("run-16/fixes.tsv")  # the same, found when the forms were read
     return out
 
 
@@ -344,7 +355,7 @@ def follow(places: list[tuple[int, str]], hunks: list) -> list[int]:
         if at < len(hunks) and line >= hunks[at][0]:
             start, _, new = hunks[at]
             near = sorted(range(len(new)), key=lambda k: abs(k - (line - start)))
-            found = [k for k in near if whole(head).search(new[k])]
+            found = [k for k in near if anywhere(head).search(new[k])]
             if not found:
                 raise ValueError(f"line {line} is lost: {head}")
             n = start + found[0]
@@ -357,19 +368,32 @@ def whole(head: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w*\"`])(?<!(?<!-)-){re.escape(head)}(?![\w*\"`]|-(?!-))")
 
 
-def insert(line: str, head: str, found: str, before: int = 0) -> str:
+def anywhere(head: str) -> re.Pattern[str]:
+    """Match a form also after a bracket that has lost its end: `(-Crania`, `(-lCurricula`."""
+    name = re.escape(head)
+    return re.compile(rf"{whole(head).pattern}|(?<=\(-){name}|(?<=\(-[a-z]){name}")
+
+
+def insert(line: str, head: str, found: str, before: int = 0, left: re.Pattern[str] = LEFT) -> str:
     """Put a pronunciation after a headword, in place of what is left of the old one.
 
     `before` is how many times the headword is in the line before that, as `-ic*al (x), Brah*min"ic (x), -ic*al`.
+    `left` is LEFT_FORM for a form.
     """
     at = next(itertools.islice(whole(head).finditer(line), before, None), None)
     if not at:
         raise ValueError(f"{head} is not in {line}")
-    m = LEFT.match(line, at.end())
-    if m and re.fullmatch(r" ?\([A-Z][^()]*\.\)", m[0]):  # `Lent lily (Bot.)`
+    m = left.match(line, at.end())
+    if m and left is LEFT_FORM and any(w not in found for w in WORDS.findall(m[0])):
+        m = None  # `Sat (Sate, archaic)`
+    if (
+        m and re.fullmatch(r" ?\([A-Z][^()]*\.\)", m[0]) and m[0].strip("( )") not in found
+    ):  # `Lent lily (Bot.)`
         m = None
     rest = line[m.end() if m else at.end() :]
-    space = " " if re.match(r"[^\W\d]|\[", rest) else ""
+    space = (
+        " " if re.match(r"[^\W\d]|\[|\(|-\w" if left is LEFT_FORM else r"[^\W\d]|\[", rest) else ""
+    )
     return f"{line[: at.end()]} {found}{space}{rest}"
 
 
@@ -379,29 +403,68 @@ def runs_on(line: str, head: str, after: str) -> bool:
     return bool(m and re.match(r" ?\([^()]+$", line[m.end() :]) and re.match(r"[^()]+\)", after))
 
 
+class Word(NamedTuple):
+    line: int
+    text: str
+    found: str
+    before: int  # how many times the text is in the line before
+    form: bool  # from the table of the forms
+
+
+def words() -> list[Word]:
+    """Return the words of both tables that get a pronunciation, by line."""
+
+    def rows(file: pathlib.Path) -> list[list[str]]:
+        with file.open(encoding="utf-8") as f:
+            return [x.rstrip("\n").split("\t") for x in f][1:]
+
+    out = []
+    same: collections.Counter[tuple[str, str]] = collections.Counter()
+    for line, head, found, *_ in rows(TABLE):
+        if line != "-" and found != UNKNOWN:
+            out.append(Word(int(line), head, found, same[line, head], False))
+            same[line, head] += 1
+    for line, nth, form, _, found, *_ in rows(FORMS):
+        if line != "-" and found != UNKNOWN:
+            out.append(Word(int(line), form, found, int(nth) - 1, True))
+    return sorted(out, key=lambda r: r.line)
+
+
+def put(body: list[str], at: list[int], rows: list[Word]) -> tuple[dict[int, str], dict[int, int]]:
+    """Put the words into the text. Return the changed lines, and how many lines go into each."""
+    changed: dict[int, str] = {}
+    size: dict[int, int] = {}
+    inside: dict[int, int] = {}  # the line that a line went into
+    for n, r in sorted(zip(at, rows, strict=True), key=lambda x: x[0]):
+        n = inside.get(n, n)
+        if n not in changed:
+            changed[n], size[n] = body[n - 1], 1
+        after = body[n - 1 + size[n]]
+        if runs_on(changed[n], r.text, after) or (
+            r.form
+            and changed[n].endswith((r.text, f"{r.text} ("))
+            and re.match(r"\((?![A-Z])|or \)", after)
+        ):
+            inside[n + size[n]] = n
+            changed[n] += " " + body[n - 1 + size[n]]
+            size[n] += 1
+        left = LEFT_FORM if r.form else LEFT
+        changed[n] = insert(changed[n], r.text, r.found, r.before, left)
+    return changed, size
+
+
 def write_patch() -> None:
     """Write patches/pronunciations.patch from work/analysis/pronunciations.tsv."""
     try:
         body = sources.body(patch.patched_source(sources.path(sources.SINGLE)))
     except (OSError, ValueError) as e:
         sys.exit(str(e))
-    with TABLE.open(encoding="utf-8") as f:
-        rows = [x.rstrip("\n").split("\t") for x in f][1:]
-    rows = [r for r in rows if r[0] != "-" and r[2] != UNKNOWN]
-    rows.sort(key=lambda r: int(r[0]))
-    at = [int(r[0]) for r in rows]
+    rows = words()
+    at = [r.line for r in rows]
     for file in (patch.PATCH, patch.SCAN_PATCH, patch.PRINT_PATCH):
         hunks = patch.parse(file.read_text(encoding="utf-8"))[2]
-        at = follow([(n, r[1]) for n, r in zip(at, rows, strict=True)], hunks)
-    changed: dict[int, str] = {}
-    size: collections.Counter[int] = collections.Counter()  # lines of the body that go into one
-    same: collections.Counter[tuple[int, str]] = collections.Counter()
-    for n, r in zip(at, rows, strict=True):
-        if n not in changed:
-            size[n] = 1 + runs_on(body[n - 1], r[1], body[n])
-            changed[n] = " ".join(body[n - 1 : n - 1 + size[n]])
-        changed[n] = insert(changed[n], r[1], r[2], same[n, r[1]])
-        same[n, r[1]] += 1
+        at = follow([(n, r.text) for n, r in zip(at, rows, strict=True)], hunks)
+    changed, size = put(body, at, rows)
     hunks = [(n, size[n], patch.wrap(text)) for n, text in sorted(changed.items())]
     result = patch.replaced(body, hunks)
     text = patch.unified(body, hunks, sources.digest(result), TITLE)

@@ -676,8 +676,9 @@ Scans on archive.org:
 
 All editions have lost most of the pronunciations. #673 still has the brackets, nearly all as `(?)` or `(#)`: 85,405
 at headwords, and 8,622 that `pron-more` finds (*Entries with several headwords* below). The result is
-`work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Not included yet are the brackets of
-inflected forms (`[pl. Apses (-sĕz)]`) and those of the supplement.
+`work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Those of inflected forms
+(`[pl. Apses (-sĕz)]`) are in `work/analysis/pronunciations-forms.tsv` (*Pronunciations inside the entries* below). Not included
+yet are those of the supplement.
 
 1. `pron-places` finds the brackets in the OCR text of the scan by the order of the headwords, and refuses one that
    fits another headword nearby better, or that is plainly a remark (`(Horse Racing)`, `(277)`, the name of a species):
@@ -794,26 +795,39 @@ against the last letter with the number of syllables, and whether a reading fits
 The checks were scripts for this one time and are not in git. What looked suspicious was compared with the pictures. 392 are corrected (285 of the first table, 107 of the new ones): 160
 interchanged between equal headwords, 232 read again from the picture. They are in `work/pron/run-13/fixes.tsv`. The checks cannot see a wrong bracket that fits the headword, such as that of a homograph in the right order.
 
-**Pronunciations inside the entries, places done, not read yet:** `pron-forms` finds 10,545 more brackets of #673 that stand
-after those of the headwords: 9,939 of inflected forms (`[imp. & p. p. Abased (#)]`, `pl. -ties (#)`), 390 of run-on words
-(`-- Fun`gi*ci"dal (#), n.`) and 216 others, such as terms (`Genius loci (&?;)`). They are looked for only between the
-headword of the entry and the next headword that is spelled otherwise. 10,360 have a place, and are on the 208 sheets of
-`run-15`.
+**Pronunciations inside the entries, done:** `pron-forms` finds 10,579 more brackets of #673 that stand
+after those of the headwords: 9,974 of inflected forms (`[imp. & p. p. Abased (#)]`, `pl. -ties (#)`), 390 of run-on words
+(`-- Fun`gi*ci"dal (#), n.`) and 215 others, such as terms (`Genius loci (&?;)`). They are looked for only between the
+headword of the entry and the next headword that is spelled otherwise. 10,360 were on the 208 sheets of
+`run-15`, read by ten subagents (Claude Sonnet 5.6). 34 brackets were found only afterwards (the second plural in
+`pl. L. Auriculæ (#), E. Auriculas (#)`) and were read by Claude Opus 5.6.
 
-- Of 100 places of an earlier version drawn at random all were right. In the last version 50 of the 10,244 from the OCR text
-  were looked at, one was wrong; and 50 of the 116 from the text of GLM-OCR, of which about ten were wrong. These 116 are
-  all to be compared with the pictures after the reading.
-- About 20 places show a remark (`(Epiphegus Americana)`). The reader does not take these for pronunciations.
-- For 185 no place was found; often the form has no pronunciation in print.
+- The readings were compared with the pronunciation of the headword and with the last letters of the form. All that did not
+  fit, the 75 unread, and the 116 with a place from GLM-OCR were compared with the pictures.
+- The readers mixed up the heavy and the light accent, mostly in `-ā`tĕd`. So the thickness of the accents was measured in the
+  pictures: there are two groups, about 2.3 and 4.0 pixels. 2,783 of 3,082 forms with accents could be measured. Close to
+  the border (3.0 to 3.3), or where the result did not fit the headword but the reading did, the picture was looked at.
+- 446 rows are not as the first reader had them: 233 accents, 90 had no place, 46 a wrong place, 32 were not on a
+  sheet, 22 misread, 17 unread, 6 damaged. They are in `work/pron/run-15/fixes.tsv`.
+- 120 of the others were drawn at random and compared with the pictures: none of the 118 that were large enough to
+  read was wrong. The weight of the accents was not judged there.
+
+`pron-form-table` writes `work/analysis/pronunciations-forms.tsv`: 10,560 rows (19 remarks such as `To break (one) all up` are left
+out), 10,426 with a pronunciation, 134 unknown. 10,465 have a line in #29765, 10,345 both. Of the unknown ones many have no
+pronunciation in print. `pron-patch` puts them into the text as well. After a form less is removed than after a headword:
+`Sat (Sate, archaic)` keeps its bracket. For all words of the patch the letters before them were compared, and are alike before and after the
+three patches for the etymologies.
 
 This found more errors in the table: headwords that had the bracket of an inflected form (`Hang` that of Hung, `Forgive` that of
 Forgiven). 107 were found by the abbreviation before the word (`p. p.`, `pl.`), and few more by the word before the bracket.
 Many have the right pronunciation all the same. Verbs in -ate with the vowel of the adjective, or the reverse, were looked
-at too (28). 51 are corrected in `work/pron/run-14/fixes.tsv`, which comes last: 40 a wrong place, 10 misread (`-āt` for
-`-a+t`), 1 faded.
+at too (28). 51 are corrected in `work/pron/run-14/fixes.tsv`: 40 a wrong place, 10 misread (`-āt` for
+`-a+t`), 1 faded. 7 more were found when the forms were read (`Eat` had the `(ĕt)` of the past tense) and are in
+`work/pron/run-16/fixes.tsv`, which comes last. 42 headwords have the place of a verb form of the same spelling, but their
+pronunciation is right.
 
-**State of the table:** 94,027 brackets (85,405 and 8,622). 93,319 have a pronunciation, 708 are unknown. 93,934 have a
-line in #29765, 93,231 both. The patch has 20 MB. Without a line are single letters and headwords that
+**State of the table:** 94,027 brackets (85,405 and 8,622). 93,321 have a pronunciation, 706 are unknown. 93,934 have a
+line in #29765, 93,233 both. The weight of the accents was not measured for the headwords. The patch has 20 MB. Without a line are single letters and headwords that
 are damaged or misprinted in one of the editions, many of them with œ.
 
 ### Phase 5: release
