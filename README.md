@@ -22,7 +22,7 @@ Version 0.1.0 has a JSONL in place of the tables.
 
 ## What was repaired
 
-Along with the Greek, #29765 often lost the English around it, and many marks on the letters. 15,895 etymologies were repaired, and
+Along with the Greek, #29765 often lost the English around it, and many marks on the letters. 15,906 etymologies were repaired, and
 103,578 pronunciations put back. In these examples the changes are in bold.
 
 In the headwords and pronunciations, `"` is the mark of the heavy accent, not a misprint: `Ath"lete` is printed *Ath′lete* in the book.
@@ -69,7 +69,7 @@ After:
 
 - Words and pronunciations may be wrong with nothing in the text to show it, since only a part was checked. In samples of the
   pronunciations about 0.5% were wrong, before the last corrections.
-- The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 246 etymologies (of 55,230)
+- The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 246 etymologies (of 55,310)
   that still have an unknown word, `&?;`, are there.
 - In the main part, 706 headwords and 134 inflected forms should have a pronunciation that could not be found or read.
 - Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).

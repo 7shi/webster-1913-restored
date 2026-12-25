@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Changed
 
 - `webster-1913-tsv.zip`, two tables with the pronunciations and the etymologies, replaces the JSONL. The parts of speech, the segments
