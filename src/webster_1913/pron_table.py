@@ -106,6 +106,7 @@ def readings() -> dict[str, tuple[str, str, str]]:
     fix("run-13/fixes.tsv")  # brackets that were given to a neighbour
     fix("run-14/fixes.tsv")  # or that belong to an inflected form
     fix("run-16/fixes.tsv")  # the same, found when the forms were read
+    fix("run-17/fixes.tsv")  # heavy and light accents, found by measuring them
     return out
 
 

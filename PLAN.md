@@ -823,11 +823,27 @@ Forgiven). 107 were found by the abbreviation before the word (`p. p.`, `pl.`), 
 Many have the right pronunciation all the same. Verbs in -ate with the vowel of the adjective, or the reverse, were looked
 at too (28). 51 are corrected in `work/pron/run-14/fixes.tsv`: 40 a wrong place, 10 misread (`-āt` for
 `-a+t`), 1 faded. 7 more were found when the forms were read (`Eat` had the `(ĕt)` of the past tense) and are in
-`work/pron/run-16/fixes.tsv`, which comes last. 42 headwords have the place of a verb form of the same spelling, but their
+`work/pron/run-16/fixes.tsv`. 42 headwords have the place of a verb form of the same spelling, but their
 pronunciation is right.
 
+**Heavy and light accents of the headwords:** `pron-check` took the weights of `run-01` to `run-08` from the headword of the
+text, so where the headword has them wrong the table had them wrong too, and no comparison with the headword could show
+it. A trial with 1,000 headwords found 6 errors in 841 that could be measured (0.7%). So `pron-accents` measures the ink of
+the accents in the pictures (about 2.5 light, 4 heavy), without a model:
+
+- 67,343 headwords with accents, read by the first readers. 56,330 agree with the table, 1,306 differ, 2,500 are between the
+  two, 7,207 could not be measured.
+- The measures were then adjusted to the page and to the thickness of the letters. In 786 words, not counting those with a
+  single accent and the whole pronunciation in the bracket, an accent was more likely of the other weight. All 786 were looked
+  at by Claude Opus 5.6, enlarged and next to a heavy and a light accent of the same page.
+- 350 are corrected in `work/pron/run-17/fixes.tsv`, which comes last: only those where the picture shows it clearly. In
+  the others the table is right, or the accent is faded, broken or touches a letter, and the table was left as it was.
+- As printed also where it looks odd: `Keystone` and `Salal-berry` have two light accents.
+- Not checked: the 7,207 that could not be measured, and those between the two that were not among the 786. Some errors
+  will be left there.
+
 **State of the table:** 94,027 brackets (85,405 and 8,622). 93,321 have a pronunciation, 706 are unknown. 93,934 have a
-line in #29765, 93,233 both. The weight of the accents was not measured for the headwords. The patch has 20 MB. Without a line are single letters and headwords that
+line in #29765, 93,233 both. The patch has 20 MB. Without a line are single letters and headwords that
 are damaged or misprinted in one of the editions, many of them with œ.
 
 ### Phase 5: release

@@ -18,6 +18,7 @@ HEADERS = {
     "pron-rest": ("line", "head", "old", "image", "boxes", "ocr"),
     "pron-more": ("line", "head", "old", "image", "boxes", "ocr"),
     "pron-forms": ("line", "head", "old", "image", "boxes", "ocr"),
+    "pron-accents": ("line", "head", "image", "boxes", "pron", "measured", "ink"),
     "base": (
         "id",
         "position",

@@ -122,6 +122,7 @@ uv run webster-1913 apply --pronunciations sources/pg29765.txt pg29765-patched.t
 
 `pron-places` finds the pronunciations on the pages, `pron-sheets` puts them on pictures for a reader, `pron-check` checks
 what was read, and `pron-table` and `pron-form-table` write the tables.
+`pron-accents` measures the heavy and light accents in the pictures, to find those that are wrong.
 
 ## Tests
 
