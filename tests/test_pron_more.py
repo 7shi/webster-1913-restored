@@ -24,6 +24,10 @@ class Entries(unittest.TestCase):
         line = 'Sea" law"yer (?). (Zoöl.) The gray snapper.'
         self.assertEqual(self.found("Sea lawyer", line), [(2, 1, 'Sea" law"yer', (), "(?)")])
 
+    def test_a_letter_that_counts_the_meanings(self):
+        line = 'Ground"sill` (?), Ground plate (a) A timber.'
+        self.assertEqual([x[2] for x in self.found("Groundsill", line)], ['Ground"sill`'])
+
     def test_left_to_pron_places_or_no_headword(self):
         self.assertEqual(self.found("Aaron", 'Aar"on (?), n. A man.'), [])
         self.assertEqual(self.found("Fuller.", "Living creatures put forth (after) nothing."), [])

@@ -30,6 +30,10 @@ class PronCheck(unittest.TestCase):
             check('Ab`bre*vi*a"tion', '(ăb"rē-vĭ-ā"shŭn)', "-")[0], '(ăb`rē-vĭ-ā"shŭn)'
         )
 
+    def test_headword_of_several_words(self):
+        for read in ("(lōch`)", '(sē" lōch`)'):
+            self.assertEqual(check('Sea" loach`', read, "-", True), (read, []))
+
     def test_flags(self):
         for head, read, unsure, flags in (
             ('Ab"bot*ship', '(ăb"bŭt-shĭp)', "-", []),

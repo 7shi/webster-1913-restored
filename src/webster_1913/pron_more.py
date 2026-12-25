@@ -29,6 +29,7 @@ ITEM = re.compile(
     rf"(?:\|\|\s*)?({WORD}(?:[ -]{WORD}){{0,3}}?)\s*(?:(\((?:[^()]|\([^()]*\))*\))|(?=,))"
     r"[\s,;]*(?:(?:or|and)\s+)?"
 )
+MEANING = re.compile(r"\([a-z]\)")  # `Ground plate (a)`
 LONGEST = 70  # of the line with the bare headwords that comes before an entry
 MOST = 8  # headwords in an entry
 
@@ -47,7 +48,7 @@ def items(line: str) -> list[tuple[str, str]]:
     out, at = [], 0
     while len(out) < MOST and not (out and re.compile(PART).match(line, at)):
         m = ITEM.match(line, at)
-        if not m or (m[2] and LABEL.fullmatch(m[2])):
+        if not m or (m[2] and (LABEL.fullmatch(m[2]) or MEANING.fullmatch(m[2]))):
             break
         out.append((m[1], m[2] or ""))
         at = m.end()

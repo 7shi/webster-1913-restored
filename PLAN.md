@@ -88,7 +88,7 @@ Webster gives.
 | `src/webster_1913/scan.py` | yes | Phase 4: finding the etymologies on the pages of the scan, and cutting them out |
 | `src/webster_1913/reading.py` | yes | Phase 4: comparing the transcriptions with the etymologies |
 | `scripts/ocr.sh` | yes | Phase 4: GLM-OCR on the pictures, and the comparison |
-| `src/webster_1913/pron.py`, `pron_rest.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
+| `src/webster_1913/pron.py`, `pron_more.py`, `pron_rest.py`, `pron_check.py` | yes | Pronunciations: their places, the sheets for a reader, and the checks |
 | `prompts/pronunciations.md` | yes | The instructions for the reader of the sheets |
 | `work/pron/` | no | The sheets and what was read from them, one directory for each run |
 | `work/analysis/trial-readings.tsv` | no | The open words of the trial, read from the pictures, to measure the readers |
@@ -675,11 +675,9 @@ Scans on archive.org:
 ### Pronunciations
 
 All editions have lost most of the pronunciations. #673 still has the brackets, nearly all as `(?)` or `(#)`: 85,405
-at headwords. The result is `work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Not included
-yet are the brackets of inflected forms (`[pl. Apses (-sĕz)]`) and those that `pron-more` finds: 8,623 brackets of 5,845
-entries, 3,277 of them with several headwords (`Au*ric"u*late (?), Au*ric"u*la`ted (?), a.`) and 2,568 with one that no
-part of speech follows (`Sea" law"yer (?).`). 8,361 have a place, and are on the 168 sheets of run-12; in 2 sheets looked
-at, 4 of 100 places were wrong. If only the last headword has a bracket, it holds for all of them.
+at headwords, and 8,622 that `pron-more` finds (*Entries with several headwords* below). The result is
+`work/analysis/pronunciations.tsv`, and a patch separate from those of the etymologies. Not included yet are the brackets of
+inflected forms (`[pl. Apses (-sĕz)]`) and those of the supplement.
 
 1. `pron-places` finds the brackets in the OCR text of the scan by the order of the headwords, and refuses one that
    fits another headword nearby better, or that is plainly a remark (`(Horse Racing)`, `(277)`, the name of a species):
@@ -747,7 +745,7 @@ place, mostly a homonym, an inflected form or a remark, 23 faded or damaged, 1 w
 `-man` alone, which the print has both as `(-m_a_n)` (92) and as `(-măn)` (13); these (two of them by the plural beside
 it) and the brackets with doubtful accents were read again enlarged. Without the marks 344 of the 391 have the letters of the GLM-OCR text. In the other 47
 that text is wrong or has another word, and the reading was kept. The readings are in `work/pron/run-10/fixes.tsv`, which
-comes after that of `run-09`. **725 of the 85,405 are still unknown.**
+comes after that of `run-09`. **725 of the 85,405 were still unknown then.**
 
 - `Portman` is printed `(-mău)`, for `(-măn)`; it was kept as printed.
 
@@ -758,8 +756,9 @@ comes after that of `run-09`. **725 of the 85,405 are still unknown.**
 - `pron-check` took away the hyphen at the end of a part, as in `(kount"-)`. This is corrected; it changed 187 of the
   pronunciations of `run-01` to `run-08`, in nothing but that hyphen and, in two, the weight of an accent.
 
-**The table and the patch, done:** `pron-table` joins the readings with the headwords of #29765, by their order, the part
-of speech and the beginning of the text, and writes `work/analysis/pronunciations.tsv`. 85,342 of the 85,405 have a line there;
+**The table and the patch:** `pron-table` joins the readings with the headwords of #29765, by their order, the part
+of speech and the beginning of the text, and writes `work/analysis/pronunciations.tsv`. The numbers here are those of the first
+table, without the entries with several headwords. 85,342 of the 85,405 have a line there;
 84,680 have a pronunciation, 84,622 both. 699 of the headwords are spelled otherwise in the two editions, mostly by a misprint of
 #673 (`Dri"mays`, `Drimys`). Of these the 45 with the least likeness of the text and 40 others drawn at random were looked at: all
 are right. `pron-patch` writes `patches/pronunciations.patch` (19 MB) from that table; it comes on top of the three others. It is not in
@@ -774,8 +773,31 @@ Two checks of the readings came out of this:
   were taken from the headword, which is wrong for many second pronunciations. All 608 where this can
   happen were compared with the picture: 281 are corrected.
 
-These 288 corrections are in `work/pron/run-11/fixes.tsv`, which comes last. Most rows of the table say
+These 288 corrections are in `work/pron/run-11/fixes.tsv`. Most rows of the table say
 Claude Sonnet 5.6 as the reader, the corrected ones Claude Opus 5.6.
+
+**Entries with several headwords, or without a part of speech:** `pron-more` finds 8,622 brackets of 5,845 entries:
+3,276 with several headwords (`Au*ric"u*late (?), Au*ric"u*la`ted (?), a.`) and 2,569 with one that no part of speech
+follows (`Sea" law"yer (?).`). If only the last headword has a bracket, it holds for all of them. 8,361 had a place on
+the scan (`run-12`, 168 sheets, read by Sonnet 5.6, ten readers).
+
+- The 724 with a flag or with a box that overlaps another were compared with the pictures. The 261 without a place
+  were read from the lines of the print. The other 7,637 were not looked at one by one.
+  The corrections are in `work/pron/run-12/fixes.tsv`. 8 of the 8,622 are unknown; most of them have no pronunciation in print.
+- An entry goes to one line of #29765 as a whole. If the lines between the neighbours have none, certain headwords a little
+  further away are taken, also in another order (`Con"go, Con"gou`).
+
+**Brackets given to a neighbour:** this work showed that some brackets belong to another entry without a flag: those of equal
+headwords were interchanged, or an entry had the bracket of a neighbour or of an inflected form. The first table had this too. Four
+checks over all 94,027 looked for it: the order of the places on the page, equal readings at neighbours, the last sound
+against the last letter with the number of syllables, and whether a reading fits a neighbour's headword better than its own.
+The checks were scripts for this one time and are not in git. What looked suspicious was compared with the pictures. 392 are corrected (285 of the first table, 107 of the new ones): 160
+interchanged between equal headwords, 232 read again from the picture. They are in `work/pron/run-13/fixes.tsv`, which comes
+last. The checks cannot see a wrong bracket that fits the headword, such as that of a homograph in the right order.
+
+**State of the table:** 94,027 brackets (85,405 and 8,622). 93,321 have a pronunciation, 706 are unknown. 93,934 have a
+line in #29765, 93,233 both. The patch has 20 MB. Without a line are single letters and headwords that
+are damaged or misprinted in one of the editions, many of them with œ.
 
 ### Phase 5: release
 

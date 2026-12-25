@@ -108,8 +108,8 @@ line after the `*** START` marker. The columns and values are described at the t
 ## Pronunciations
 
 The editions have lost most of the pronunciations. They were read from the same scan by language models and are in
-`work/analysis/pronunciations.tsv`: 85,405 headwords with their line in #29765, the image and the reader. 725 are unknown (`?`).
-Entries with two headwords and inflected forms are not included yet. Only a part was checked; an error rate of about 0.5% was
+`work/analysis/pronunciations.tsv`: 94,027 headwords with their line in #29765, the image and the reader. 706 are unknown (`?`).
+Inflected forms and the supplement are not included yet. Only a part was checked; an error rate of about 0.5% was
 measured in samples. The notation is described in `src/webster_1913/pron.py`: `(ăk-sĕs"sa+-ry̆)`.
 
 The patch is not in the repository, as it is large. It is written from the table, and comes on top of the three others:

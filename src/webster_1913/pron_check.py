@@ -123,7 +123,19 @@ def fits(head: str, pron: str) -> bool:
 
 
 def check(head: str, read: str, unsure: str, weights: bool = False) -> tuple[str, list[str]]:
-    """Return the pronunciation and the flags."""
+    """Return the pronunciation and the flags.
+
+    For a headword of several words, print has the pronunciation of all of them or of the last.
+    """
+    last = check_word(head, read, unsure, weights)
+    if " " not in head or not last[1]:
+        return last
+    whole = check_word(head.replace(" ", ""), read, unsure, weights)
+    return min(last, whole, key=lambda x: len(x[1]))
+
+
+def check_word(head: str, read: str, unsure: str, weights: bool) -> tuple[str, list[str]]:
+    """Return the pronunciation and the flags, for a headword taken as one word."""
     if read.strip() in ("", "?"):
         return "", ["unread"]
     text = tidy(read, weights)

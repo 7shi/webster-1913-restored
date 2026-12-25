@@ -13,7 +13,10 @@ work/analysis/pronunciations.tsv:
 
 The bracket often has only the part that differs from the entry before, as `(-m_e_nt)`. It is kept as printed.
 
-The headwords with a bracket come from #673 (see `entries` in pron.py). Both editions have the same order, so an entry is
+Entries with several headwords have a row for each bracket. If they have one bracket for all, it is after the last, as in
+#673, and only the last has a row.
+
+The headwords with a bracket come from #673 (see `entries` in pron.py and in pron_more.py). Both editions have the same order, so an entry is
 looked for between two that are certain. Among equal headwords the part of speech and the beginning of the text decide.
 
 `pron-patch` writes patches/pronunciations.patch from this table and from nothing else. It comes on top of the three patches
@@ -23,11 +26,12 @@ for the etymologies. The bracket goes after the headword, in place of what is le
 import bisect
 import collections
 import difflib
+import itertools
 import re
 import sys
 from typing import NamedTuple
 
-from webster_1913 import patch, pron, scan, sources
+from webster_1913 import patch, pron, pron_more, scan, sources
 from webster_1913.sources import ANALYSIS
 from webster_1913.text import load_text
 
@@ -39,11 +43,17 @@ SONNET, OPUS = "Claude Sonnet 5.6", "Claude Opus 5.6"
 RUNS = [f"run-0{n}" for n in range(1, 9)]
 UNKNOWN = "?"
 POS = re.compile(rf"(?<![\w.]){pron.PART}(?:\s*(?:&\s*)?(?:t|i|pl|impers|sing)\.)*")
-# what is left of a bracket: `(#; 277)`, `(krth)`; or `(`, `(k`, `( or `, which are not closed, before `, n.` or ` v. t.`
-LEFT = re.compile(rf" ?(\([^()]*?(?=,? *{pron.PART})|\((?:[^()]|\([^()]*\))*\)|\((?=[,;.]))")
+# what is left of a bracket: `(#; 277)`, `(krth)`; or `(`, `(k`, `( or `, which are not closed, before `, n.` or ` v. t.`,
+# before `Etym:` or at the end; `(, formerly ,`
+LEFT = re.compile(
+    rf" ?(\([^(),\[]*?(?=,? *{pron.PART})|\((?:[^()]|\([^()]*\))*\)|\(, (?:formerly|often) (?=,)"
+    r"|\((?=[,;.]|\[or\])|\([^\W\d]?(?=\.? Etym:|\.?$))"
+)
 SAME, LIKE = 0.45, 0.75  # least likeness of the texts of equal and of similar headwords
 SPELLING = 0.6  # least likeness of similar headwords
 SIZE = 110  # letters of the text that are compared
+HEADS = 0.8  # least likeness of the headwords of an entry with several
+WIDE = 5  # certain headwords further away that an entry with another order may be between
 AWAY = 2000  # lines; a few entries have another order in #673
 
 
@@ -56,7 +66,10 @@ class Form(NamedTuple):
 
 
 def readings() -> dict[str, tuple[str, str, str]]:
-    """Return (pronunciation, image, reader) for each line of #673 that was read."""
+    """Return (pronunciation, image, reader) for each line of #673 that was read.
+
+    The brackets of pron_more.py have their number after the line, as `53148.2`.
+    """
     out = {}
 
     def rows(name: str) -> list[list[str]]:
@@ -78,6 +91,9 @@ def readings() -> dict[str, tuple[str, str, str]]:
     fix("run-09/fixes.tsv")
     fix("run-10/fixes.tsv")
     fix("run-11/fixes.tsv")
+    read("run-12")
+    fix("run-12/fixes.tsv")
+    fix("run-13/fixes.tsv")  # brackets that were given to a neighbour
     return out
 
 
@@ -203,6 +219,89 @@ def join(rows: list[pron.Entry], tagged: list[str], lines: list[str]) -> dict[in
     return out
 
 
+def place(text: str, head: str, near: list[Form], at: int) -> tuple[Form, float] | None:
+    """Look for a headword in a line from a position on, among `near` if it is spelled differently."""
+    if m := whole(head).search(text.split(" Etym:")[0], at):
+        return Form(near[0].line, m.start(), m.end(), head, ""), 1.0
+    best = None
+    for form in near:
+        name = form.head.rstrip(" .")
+        r = pron.alike(letters(head), letters(name))
+        if form.start >= at and r >= HEADS and (not best or r > best[1]):
+            best = form._replace(head=name, end=form.start + len(name)), r
+    return best
+
+
+def join_more(
+    rows: list[pron_more.More], tagged: list[str], lines: list[str], joined: dict[int, Form]
+) -> dict[tuple[int, int], Form]:
+    """Return the headwords of #29765 for the brackets of pron_more.py, by line and number of the bracket.
+
+    `joined` is the result of join(). An entry goes to one line as a whole.
+    """
+    chain = list(scan.rising(sorted((n, form.line) for n, form in joined.items())))
+    left, right = [a for a, _ in chain], [b for _, b in chain]
+    taken = {(form.line, form.start) for form in joined.values()}
+    heads = collections.defaultdict(list)
+    for form in forms(lines):
+        if lines[form.line - 2] and lines[form.line - 1][: form.start].count("--") == 0:
+            heads[form.line].append(form)
+    begins = sorted(heads)
+    groups = collections.defaultdict(list)
+    for r in rows:
+        groups[r.line].append(r)
+    out: dict[tuple[int, int], Form] = {}
+    entries_, lines_ = set(), set()
+
+    def find(wide: int) -> None:
+        """Take the best lines. Beyond the two neighbours, and in another order, headwords must be the same."""
+        pairs = []
+        for n, group in groups.items():
+            if n in entries_:
+                continue
+            k = bisect.bisect_left(left, n)
+            first = right[max(k - 1 - wide, 0)] if k else 0
+            last = right[min(k + wide, len(right) - 1)] if k < len(right) else len(lines)
+            after = tagged[n - 1].split(group[-1].old, sum(r.old == group[-1].old for r in group))[
+                -1
+            ]
+            pos, text = part_of_speech(after), beginning(after)
+            for line in begins[
+                bisect.bisect_left(begins, first) : bisect.bisect_right(begins, last)
+            ]:
+                good, at = [], 0
+                for r in group:
+                    if found := place(lines[line - 1], r.head, heads[line], at):
+                        good.append((r.number, *found))
+                        at = found[0].end
+                if len(good) < len(group):  # in another order
+                    every = [
+                        (r.number, place(lines[line - 1], r.head, [heads[line][0]], 0))
+                        for r in group
+                    ]
+                    every = [(k, *found) for k, found in every if found and found[1] == 1]
+                    if len({form.start for _, form, _ in every}) == len(group):
+                        good = every
+                if not good or wide and (len(good) < len(group) or any(r < 1 for *_, r in good)):
+                    continue
+                last_form = max((form for _, form, _ in good), key=lambda f: f.end)
+                same = part_of_speech(lines[line - 1][last_form.end :]) == pos
+                like = likeness(text, text_after(lines, last_form))
+                if like + same >= (1 + SAME if wide else SAME):
+                    score = sum(r for *_, r in good) / len(group) + like + same
+                    pairs.append((score, n, line, [(k, form) for k, form, _ in good]))
+        for _, n, line, good in sorted(pairs, key=lambda x: (-x[0], x[1], x[2])):
+            if n in entries_ or line in lines_ or any((line, f.start) in taken for _, f in good):
+                continue
+            entries_.add(n)
+            lines_.add(line)
+            out.update({(n, k): form for k, form in good})
+
+    find(0)
+    find(WIDE)
+    return out
+
+
 def table() -> None:
     """Write work/analysis/pronunciations.tsv."""
     if sources.verify(sources.SINGLE) != "ok":
@@ -212,11 +311,16 @@ def table() -> None:
     lines = load_text(sources.SINGLE)
     read = readings()
     joined = join(rows, tagged, lines)
+    more = pron_more.entries(tagged)
+    joined_more = join_more(more, tagged, lines, joined)
+    all_rows = [((n, 0), str(n), head, joined.get(n)) for n, head, _ in rows]
+    for r in more:
+        k = r.line, r.number
+        all_rows.append((k, f"{r.line}.{r.number}", r.head, joined_more.get(k)))
     count = collections.Counter()
     out = []
-    for n, head, _ in rows:
-        found, image, reader = read.get(str(n), (UNKNOWN, "-", "-"))
-        form = joined.get(n)
+    for _, name, head, form in sorted(all_rows, key=lambda r: r[0]):
+        found, image, reader = read.get(name, (UNKNOWN, "-", "-"))
         count["known"] += found != UNKNOWN
         count["with a line"] += form is not None
         count["known, with a line"] += form is not None and found != UNKNOWN
@@ -252,15 +356,26 @@ def whole(head: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w*\"`])(?<!(?<!-)-){re.escape(head)}(?![\w*\"`]|-(?!-))")
 
 
-def insert(line: str, head: str, found: str) -> str:
-    """Put a pronunciation after a headword, in place of what is left of the old one."""
-    at = whole(head).search(line)
+def insert(line: str, head: str, found: str, before: int = 0) -> str:
+    """Put a pronunciation after a headword, in place of what is left of the old one.
+
+    `before` is how many times the headword is in the line before that, as `-ic*al (x), Brah*min"ic (x), -ic*al`.
+    """
+    at = next(itertools.islice(whole(head).finditer(line), before, None), None)
     if not at:
         raise ValueError(f"{head} is not in {line}")
     m = LEFT.match(line, at.end())
+    if m and re.fullmatch(r" ?\([A-Z][^()]*\.\)", m[0]):  # `Lent lily (Bot.)`
+        m = None
     rest = line[m.end() if m else at.end() :]
-    space = " " if re.match(r"[^\W\d]", rest) else ""
+    space = " " if re.match(r"[^\W\d]|\[", rest) else ""
     return f"{line[: at.end()]} {found}{space}{rest}"
+
+
+def runs_on(line: str, head: str, after: str) -> bool:
+    """Is the old bracket not closed before the next line, as in `The (the, when emphatic or alone;`?"""
+    m = whole(head).search(line)
+    return bool(m and re.match(r" ?\([^()]+$", line[m.end() :]) and re.match(r"[^()]+\)", after))
 
 
 def write_patch() -> None:
@@ -278,9 +393,15 @@ def write_patch() -> None:
         hunks = patch.parse(file.read_text(encoding="utf-8"))[2]
         at = follow([(n, r[1]) for n, r in zip(at, rows, strict=True)], hunks)
     changed: dict[int, str] = {}
+    size: collections.Counter[int] = collections.Counter()  # lines of the body that go into one
+    same: collections.Counter[tuple[int, str]] = collections.Counter()
     for n, r in zip(at, rows, strict=True):
-        changed[n] = insert(changed.get(n, body[n - 1]), r[1], r[2])
-    hunks = [(n, 1, patch.wrap(text)) for n, text in sorted(changed.items())]
+        if n not in changed:
+            size[n] = 1 + runs_on(body[n - 1], r[1], body[n])
+            changed[n] = " ".join(body[n - 1 : n - 1 + size[n]])
+        changed[n] = insert(changed[n], r[1], r[2], same[n, r[1]])
+        same[n, r[1]] += 1
+    hunks = [(n, size[n], patch.wrap(text)) for n, text in sorted(changed.items())]
     result = patch.replaced(body, hunks)
     text = patch.unified(body, hunks, sources.digest(result), TITLE)
     patch.PRON_PATCH.write_text(text, encoding="utf-8", newline="\n")
