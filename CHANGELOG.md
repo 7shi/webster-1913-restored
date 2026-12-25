@@ -11,7 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `webster-1913-tsv.zip`, two tables with the pronunciations and the etymologies, replaces the JSONL. The parts of speech, the segments
   of the etymologies, their words by language, and their references are no longer there; they were worked out from the text by rules.
-- The text is the same, byte for byte. It is made with `make text` from #29765, `places.tsv`, `pronunciation/` and `etymology/`. The scripts and tables of the analysis are only in v0.1.0.
+- The text is made with `make text` from #29765, `places.tsv`, `pronunciation/` and `etymology/`. The scripts and tables of the analysis are only in v0.1.0.
+
+### Fixed
+
+- What was left of the old pronunciation after the new one, in *cordillera*, *corral*, *corregidor* and *creep*.
+- The pronunciation of *Fresnel lantern*, which stood in its etymology.
+- A doubled bracket in the pronunciations of *wierangle* and *winninish*.
+- Apart from these entries the text is that of v0.1.0.
 
 ## [0.1.0] - 2026-12-25
 

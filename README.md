@@ -140,14 +140,8 @@ place is wrong or missing. Then correct [places.tsv](places.tsv) as well, and ru
 `\n` is a line break. The rows of an entry are in the order of the text, and each is for the first place of `old` after the row before.
 `work/placeholder.txt` shows the result.
 
-For example, #29765 has `(Crope (kr, Obs.)` in *creep*, where the rule sees no pronunciation. This row puts a place before what is left of
-the old one, so the text has `(Crope (krōp) (kr, Obs.)`:
-
-| head | n | old | new |
-| :--- | :--- | :--- | :--- |
-| CREEP | 1 | `(Crope ` | `(Crope ##P## ` |
-
-To have `(Crope (krōp), Obs.)`, correct the text, and let the row take away the rest too:
+For example, #29765 has `(Crope (kr, Obs.)` in *creep*, where the rule sees no pronunciation. This row puts a place there, and takes away
+what is left of the old one. With the value `(krōp)` the text has `(Crope (krōp), Obs.)`:
 
 | head | n | old | new |
 | :--- | :--- | :--- | :--- |

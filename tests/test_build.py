@@ -165,7 +165,9 @@ class DataTest(unittest.TestCase):
         base, text = (x.read_text(encoding="utf-8") for x in (extract.BASE, extract.TEXT))
         for kind, found in extract.extract(base, text).items():
             rows = [(head, "" if x == build.UNREAD else x) for head, x in build.read_rows(kind)]
-            self.assertTrue(found == rows, kind)
+            # `make text` breaks long lines, so the line breaks can differ
+            old, new = ([(head, x.split()) for head, x in table] for table in (rows, found))
+            self.assertTrue(old == new, kind)
 
 
 if __name__ == "__main__":
