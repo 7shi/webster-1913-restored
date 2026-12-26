@@ -3,7 +3,7 @@
 What stands between the placeholders must be as it is in the base text. So the values are known without a guess, and a change anywhere else is
 refused.
 
-- To correct what is outside of the places, edit places.tsv as well
+- To correct what is outside of the places, edit data/places.tsv as well
 - Line breaks do not matter
 - A pronunciation that could not be read keeps its `?` as long as there is nothing in its place. Only this comes from the tables that are there
 

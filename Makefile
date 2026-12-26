@@ -14,7 +14,7 @@ text: $(TEXT)
 work/pg29765.txt:
 	$(PYTHON) scripts/fetch.py
 
-work/placeholder.txt: work/pg29765.txt places.tsv scripts/placeholder.py
+work/placeholder.txt: work/pg29765.txt data/places.tsv scripts/placeholder.py
 	$(PYTHON) scripts/placeholder.py
 
 work/pronunciation.txt: work/placeholder.txt $(wildcard pronunciation/*.tsv) scripts/fill.py

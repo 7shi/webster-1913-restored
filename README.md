@@ -91,7 +91,7 @@ The text is made in steps, each with a file in `work/`:
 | File | Made from the one before with |
 | :--- | :--- |
 | `pg29765.txt` | (downloaded) |
-| `placeholder.txt` | [placeholder.py](scripts/placeholder.py), which puts placeholders for the pronunciations and etymologies by rule, `Crane ##P##, n. Etym: [##E##]`, and [places.tsv](places.tsv), which has what the rule does not get right. Lines that were broken only for their length are joined, so they are long here |
+| `placeholder.txt` | [placeholder.py](scripts/placeholder.py), which puts placeholders for the pronunciations and etymologies by rule, `Crane ##P##, n. Etym: [##E##]`, and [places.tsv](data/places.tsv), which has what the rule does not get right. Lines that were broken only for their length are joined, so they are long here |
 | `pronunciation.txt` | [the pronunciations](pronunciation/), one for each `##P##`. It is empty if there is none, and `?` if it could not be read |
 | `webster-1913.txt` | [the etymologies](etymology/), one for each `##E##`. At the end the lines are broken at 69 characters, as in #29765 |
 
@@ -118,7 +118,7 @@ This is the way with the text, where a value is seen in its entry:
 2. Correct `work/webster-1913.txt`. A pronunciation that is missing is written after its word: `Crane (krān), n.`
 3. `make tsv`, and look at `git diff`
 
-- [pages.tsv](pages.tsv) helps to find a word in the scan. It has the first entry with a pronunciation on each page; `image` is the number in
+- [pages.tsv](data/pages.tsv) helps to find a word in the scan. It has the first entry with a pronunciation on each page; `image` is the number in
   the address of the page (`n118`).
 - Line breaks within a paragraph do not matter. The tables have none, and `make text` breaks the lines anew.
 - A `?` goes away when the pronunciation is written into the text. If the print has none, empty the `?` in the table, since the text does not
@@ -127,7 +127,7 @@ This is the way with the text, where a value is seen in its entry:
 ### Correct a place
 
 If something else than a value was changed, `make tsv` says `changed outside of the places`, and writes nothing. If the text is right, the
-place is wrong or missing. Then correct [places.tsv](places.tsv) as well, and run `make tsv` again. Its rows change what the rule has made of
+place is wrong or missing. Then correct [places.tsv](data/places.tsv) as well, and run `make tsv` again. Its rows change what the rule has made of
 #29765:
 
 | Column | Meaning |

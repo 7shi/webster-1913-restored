@@ -4,10 +4,10 @@
 - `Etym: [AS. cran]` becomes `Etym: [##E##]`. A bracket that is not closed is closed
 
 Each headword has a place, and so have the forms that often have a pronunciation, such as the plural. What the rules do not get right is in
-places.tsv: head, n, old, new. `n` counts the entries with the same headword. `old` is replaced by `new`; the rows of an entry are in
+data/places.tsv: head, n, old, new. `n` counts the entries with the same headword. `old` is replaced by `new`; the rows of an entry are in
 the order of the text, and a row is for the first place of `old` after the row before. `\\n` is a line break.
 
-Reads work/pg29765.txt and places.tsv, and writes work/placeholder.txt.
+Reads work/pg29765.txt and data/places.tsv, and writes work/placeholder.txt.
 """
 
 import collections
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "work" / "pg29765.txt"
-PLACES = ROOT / "places.tsv"
+PLACES = ROOT / "data" / "places.tsv"
 TARGET = ROOT / "work" / "placeholder.txt"
 # The hash of the lines between the markers. Gutenberg makes the header and footer anew from time to time
 WIDTH = 69  # the longest line of #29765
@@ -220,7 +220,7 @@ def main() -> None:
         except ValueError as e:
             sys.exit(f"{head} {count[head]}: {e}")
     if rows:
-        sys.exit(f"places.tsv has rows for entries that are not there: {list(rows)[:5]}")
+        sys.exit(f"data/places.tsv has rows for entries that are not there: {list(rows)[:5]}")
     TARGET.write_text("".join(out).strip("\n") + "\n", encoding="utf-8", newline="\n")
 
 
