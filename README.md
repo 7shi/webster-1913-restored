@@ -150,6 +150,14 @@ what is left of the old one. With the value `(krōp)` the text has `(Crope (krō
 After a change of the rule in `placeholder.py`, run `make tsv` with a text that was finished before the change. It makes the rows for the new
 places, and says where a `?` was lost.
 
+### Before a release
+
+Run these before `make dist`:
+
+1. `make text`, which breaks the lines anew. After corrections in the text they are still as they were edited
+2. `make tsv`, and look at `git diff`. If only spaces or line breaks differ, commit them on their own, before the release
+3. `make test`
+
 ### Rules for corrections
 
 - This is not proofreading: restore what the printed book says, even if modern scholarship disagrees with it.
