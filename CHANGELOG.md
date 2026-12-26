@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The lines are broken anew where something was put in, so words that did not fit no longer stand alone in a line. The words are the
   same. The tables have no line breaks any more.
+- `release.txt` in the zip files is now `RELEASE.txt`. In the repository it was moved from `docs/` to the root.
+- `places.tsv` and `pages.tsv` were moved to `data/`.
+- `docs/history.md` is now a part of the README, and `docs/` is gone.
 
 ### Fixed
 
