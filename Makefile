@@ -35,8 +35,8 @@ tsv: work/placeholder.txt
 dist: $(TEXT)
 	$(PYTHON) scripts/dist.py
 	rm -f work/dist/*.zip
-	$(ZIP) work/dist/webster-1913-txt.zip work/dist/webster-1913.txt docs/release.txt LICENSE
-	$(ZIP) work/dist/webster-1913-tsv.zip work/dist/pronunciation.tsv work/dist/etymology.tsv docs/release.txt LICENSE
+	$(ZIP) work/dist/webster-1913-txt.zip work/dist/webster-1913.txt RELEASE.txt LICENSE
+	$(ZIP) work/dist/webster-1913-tsv.zip work/dist/pronunciation.tsv work/dist/etymology.tsv RELEASE.txt LICENSE
 	cd work/dist && sha256sum *.zip webster-1913.txt *.tsv | tee SHA256SUMS
 
 test:

@@ -16,7 +16,7 @@ The files are in the [releases](../../releases).
 | File | Content | Size |
 | :--- | :--- | :--- |
 | `webster-1913-txt.zip` | The whole dictionary as plain text (UTF-8), for reading and searching | 11 MB, unpacked 30 MB |
-| `webster-1913-tsv.zip` | Only the pronunciations and the etymologies, as two tables for programs. See [their columns](docs/release.txt) | 2 MB, unpacked 6 MB |
+| `webster-1913-tsv.zip` | Only the pronunciations and the etymologies, as two tables for programs. See [their columns](RELEASE.txt) | 2 MB, unpacked 6 MB |
 
 Version 0.1.0 has a JSONL in place of the tables.
 
