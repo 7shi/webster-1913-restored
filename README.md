@@ -8,6 +8,9 @@ Gutenberg.
 > **The repair is not complete.** Large language models read what was missing, above all the Greek and the pronunciations, in a scan
 > of the printed book, and only a part of what they read was checked. Where the sources lack a word, or it could not be made out,
 > the text still has a gap, often written `&?;`. The definitions were not repaired. See [What is still wrong](#what-is-still-wrong).
+>
+> **The aim is to transcribe the etymologies and pronunciations as they are printed in the scan.** Misprints of the book are kept, and so is
+> what is now known to be wrong. See [Rules for corrections](#rules-for-corrections).
 
 ## Download
 
@@ -69,9 +72,10 @@ After:
 
 - Words and pronunciations may be wrong with nothing in the text to show it, since only a part was checked. In samples of the
   pronunciations about 0.5% were wrong, before the last corrections.
-- The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 246 etymologies (of 55,310)
+- The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 245 etymologies (of 55,310)
   that still have an unknown word, `&?;`, are there.
 - In the main part, 706 headwords and 134 inflected forms should have a pronunciation that could not be found or read.
+- Some brackets of #29765 that have lost their pronunciation are still in the text, as `(#)` or only `(`: 376 in all.
 - Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).
 - The definitions are as they were, with their mistakes.
 
@@ -96,7 +100,8 @@ The text is made in steps, each with a file in `work/`:
 | `webster-1913.txt` | [the etymologies](etymology/), one for each `##E##`. At the end the lines are broken at 69 characters, as in #29765 |
 
 It also works in the other direction: `make tsv` makes the tables from the text. This can be the `webster-1913.txt` of a release, put into
-`work/`, even if there are no tables; `touch` it if there are. Only the `?` are not in the text; they are kept from the tables that are there.
+`work/`, even if there are no tables; `touch` it if there are. The rest of the repository must be of the same version, since the places can
+differ. Only the `?` are not in the text; they are kept from the tables that are there.
 
 > [!WARNING]
 > You can edit either the tables or `work/webster-1913.txt`, and make the other from it. But mind the direction: **the wrong one loses what you
@@ -118,6 +123,8 @@ This is the way with the text, where a value is seen in its entry:
 2. Correct `work/webster-1913.txt`. A pronunciation that is missing is written after its word: `Crane (krān), n.`
 3. `make tsv`, and look at `git diff`
 
+Or correct the tables, and run `make text`. This is easier if the same mistake is in many values.
+
 - [pages.tsv](data/pages.tsv) helps to find a word in the scan. It has the first entry with a pronunciation on each page; `image` is the number in
   the address of the page (`n118`).
 - Line breaks within a paragraph do not matter. The tables have none, and `make text` breaks the lines anew.
@@ -126,9 +133,9 @@ This is the way with the text, where a value is seen in its entry:
 
 ### Correct a place
 
-If something else than a value was changed, `make tsv` says `changed outside of the places`, and writes nothing. If the text is right, the
-place is wrong or missing. Then correct [places.tsv](data/places.tsv) as well, and run `make tsv` again. Its rows change what the rule has made of
-#29765:
+If something else than a value was changed, `make tsv` says `changed outside of the places`, or `the headwords differ`, and writes nothing.
+If the text is right, the place is wrong or missing. Then correct [places.tsv](data/places.tsv) as well, and run `make tsv` again. Its rows
+change what the rule has made of #29765:
 
 | Column | Meaning |
 | :--- | :--- |
@@ -136,9 +143,9 @@ place is wrong or missing. Then correct [places.tsv](data/places.tsv) as well, a
 | `old` | What the rule gives |
 | `new` | What it should be, with `##P##` for a pronunciation and `##E##` for an etymology without its brackets |
 
-`\n` is a line break that is meant, as before `(a)`; `placeholder.txt` has no others. The rows of an entry are in the order of the text, and
-each is for the first place of `old` after the row before.
-`work/placeholder.txt` shows the result.
+`old` and `new` are written with the lines joined, as in `work/placeholder.txt`: with a space where #29765 breaks a line only for its length.
+`\n` is a line break that is meant, and `\n\n` an empty line between paragraphs. The rows of an entry are in the order of the text, and each is
+for the first place of `old` after the row before. `work/placeholder.txt` shows the result.
 
 For example, #29765 has `(Crope (kr, Obs.)` in *creep*, where the rule sees no pronunciation. This row puts a place there, and takes away
 what is left of the old one. With the value `(krōp)` the text has `(Crope (krōp), Obs.)`:
@@ -148,7 +155,10 @@ what is left of the old one. With the value `(krōp)` the text has `(Crope (krō
 | CREEP | 1 | `(Crope (kr,` | `(Crope ##P##,` |
 
 After a change of the rule in `placeholder.py`, run `make tsv` with a text that was finished before the change. It makes the rows for the new
-places, and says where a `?` was lost.
+places.
+
+If the number of pronunciations in an entry has changed, by `places.tsv` or by the rule, its `?` are lost, and `make tsv` says where. Write them
+into the table again, and run `make text`.
 
 ### Before a release
 
@@ -204,21 +214,25 @@ between the printings are possible.
 
 ## How it was made
 
-These are the steps of v0.1.0. Their scripts and tables are not here any more.
+These are the steps of v0.1.0. Their scripts and tables are not here any more, but in the tag [v0.1.0](../../tree/v0.1.0).
+GLM-OCR read the whole pages, but nothing was filled in from its text: it served to find places and mistakes.
 
 1. **Compare the editions.** Project Gutenberg has the dictionary as a single file, #29765, which is the base here, and in parts,
    #660 to #670. The first has lost the Greek, often with the English around it. The second has the English, and
    marks where the Greek is missing. An earlier state of it, #673, still has many accented vowels; only its text was used,
    without its tags. The etymologies were extracted and paired, compared word by word and combined by rules. What no rule
    decides was decided one by one. Greek words that were left in transliteration were written in Greek letters.
-2. **Fill in what no edition has.** The places were found on the pages of a scan and cut out. Several models and an OCR program were
-   tried on a sample; Claude Sonnet 5.6 then read them all, and Claude Opus 5.6 the difficult ones.
+2. **Fill in what no edition has.** The places were found on the pages of a scan and cut out. In a trial with 120 etymologies,
+   GLM-OCR, an open OCR model, had only half of the missing Greek words right with all their marks, and Claude Sonnet 5.6 had 99%. So
+   Claude Sonnet 5.6 read them all, and Claude Opus 5.6 the difficult ones.
 3. **Compare the known words with the print.** Where the reader saw something else than the text has, Claude Opus 5.6 looked at the
-   picture again.
-4. **Read the pronunciations.** Their places were found, put on sheets, and read by Claude Sonnet 5.6.
-5. **Check them.** By rules, by measuring the ink of the accents, and against the text of the OCR program. What looked wrong was
-   read again by Claude Opus 5.6, which gave 3,561 of the readings. Result: 94,027 of headwords, 706 of them unknown, and 10,560 of
-   other forms, 134 unknown.
+   picture again. The etymologies without a missing word were not read. They were compared with two OCR texts of the pages, that of the
+   Internet Archive and one made with GLM-OCR; where both agreed against our text, Claude Opus 5.6 looked at the picture.
+4. **Read the pronunciations.** Their places were found with the OCR text of the Internet Archive, and 3,286 that it did not give with
+   that of GLM-OCR. They were put on sheets, and nearly all were read by Claude Sonnet 5.6.
+5. **Check them.** By rules, by measuring the ink of the accents, and against the text of GLM-OCR. There only the letters were compared,
+   since it is unreliable in the marks. What looked wrong was read again by Claude Opus 5.6, which gave 3,561 of the readings.
+   Result: 94,027 of headwords, 706 of them unknown, and 10,560 of other forms, 134 unknown.
 6. **Put it together.** The etymologies were repaired and cut up, and the files of the release were written.
 
 ## License
