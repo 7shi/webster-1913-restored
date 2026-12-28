@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The 821 pronunciations that were not read, and the old brackets of #29765 that were still in the main part, were looked for again in the
+  page images. 787 more pronunciations are from the print now, 104,365 in all. Others have none in the print. 100 can not be read,
+  since the pages are stained or torn.
+- What was left of old brackets in about 50 entries, such as *fiber*, *form*, *half-penny* and *progress*.
 - The etymology of *chastise*, which had `+` for `=`, and a space in `-izare`.
 - 154 etymologies that were not as in the print: misspelled Latin and German words, words that were missing, and `=` for `+`.
 - The etymology of *supernatant*, which had `supernatanus` for `supernatans`.

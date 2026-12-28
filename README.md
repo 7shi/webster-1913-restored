@@ -25,8 +25,8 @@ Version 0.1.0 has a JSONL in place of the tables.
 
 ## What was repaired
 
-Along with the Greek, #29765 often lost the English around it, and many marks on the letters. 15,906 etymologies were repaired, and
-103,578 pronunciations put back. In these examples the changes are in bold.
+Along with the Greek, #29765 often lost the English around it, and many marks on the letters. 16,024 etymologies were repaired, and
+104,365 pronunciations put back. In these examples the changes are in bold.
 
 In the headwords and pronunciations, `"` is the mark of the heavy accent, not a misprint: `Ath"lete` is printed *Ath′lete* in the book.
 See [the signs](#the-signs-of-the-pronunciations).
@@ -74,9 +74,10 @@ After:
   pronunciations about 0.5% were wrong, before the last corrections.
 - The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 245 etymologies (of 55,310)
   that still have an unknown word, `&?;`, are there.
-- In the main part, the pronunciations of 701 headwords and 120 other forms were not found or could not be read. Some of these words have
-  none in the print. 767 of the 821 are `?` in the tables; the other 54 still have the damaged bracket of #29765, as `(r*fl")`.
-- Some brackets of #29765 that have lost their pronunciation are still in the text, as `(#)` or only `(`: 376 in all.
+- 100 pronunciations of the main part can not be read, since the pages are stained or torn there. 87 of them are `?` in the tables; the other
+  13 still have the damaged bracket of #29765, as `(r*spl")`. 15 more `?` belong to words that the scan does not have, as *thru*.
+- Some brackets of #29765 that have lost their pronunciation are still in the text, nearly all as `(#)`: 308 in all, most of them probably
+  in the supplement. 186 other brackets are as they were in #29765, many in its old notation, as `(baf"y)`.
 - Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).
 - The definitions are as they were, with their mistakes.
 
