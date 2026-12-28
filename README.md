@@ -19,7 +19,7 @@ The files are in the [releases](../../releases).
 | File | Content | Size |
 | :--- | :--- | :--- |
 | `webster-1913-txt.zip` | The whole dictionary as plain text (UTF-8), for reading and searching | 11 MB, unpacked 30 MB |
-| `webster-1913-tsv.zip` | Only the pronunciations and the etymologies, as two tables for programs. See [their columns](RELEASE.txt) | 2 MB, unpacked 6 MB |
+| `webster-1913-tsv.zip` | Only the pronunciations and the etymologies, as two tables for programs. See [their columns](docs/RELEASE.txt) | 2 MB, unpacked 6 MB |
 
 Version 0.1.0 has a JSONL in place of the tables.
 
@@ -218,7 +218,7 @@ between the printings are possible.
 
 These are the steps of v0.1.0. Their scripts and tables are not here any more, but in the tag [v0.1.0](../../tree/v0.1.0).
 GLM-OCR read the whole pages, but nothing was filled in from its text: it served to find places and mistakes. The text is in a
-[release of its own](../../releases/tag/glm-ocr-pages), as the model wrote it; see [what it has](GLM-OCR.txt).
+[release of its own](../../releases/tag/glm-ocr-pages), as the model wrote it; see [what it has](docs/GLM-OCR.txt).
 
 1. **Compare the editions.** Project Gutenberg has the dictionary as a single file, #29765, which is the base here, and in parts,
    #660 to #670. The first has lost the Greek, often with the English around it. The second has the English, and
