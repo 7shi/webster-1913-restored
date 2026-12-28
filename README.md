@@ -74,7 +74,8 @@ After:
   pronunciations about 0.5% were wrong, before the last corrections.
 - The scan does not have the supplement of 1913. So the supplement has no pronunciations, and most of the 245 etymologies (of 55,310)
   that still have an unknown word, `&?;`, are there.
-- In the main part, 706 headwords and 134 inflected forms should have a pronunciation that could not be found or read.
+- In the main part, the pronunciations of 701 headwords and 120 other forms were not found or could not be read. Some of these words have
+  none in the print. 767 of the 821 are `?` in the tables; the other 54 still have the damaged bracket of #29765, as `(r*fl")`.
 - Some brackets of #29765 that have lost their pronunciation are still in the text, as `(#)` or only `(`: 376 in all.
 - Where the printing of 1898 differs from that of 1913, what was filled in is that of 1898. See [Sources](#sources).
 - The definitions are as they were, with their mistakes.
