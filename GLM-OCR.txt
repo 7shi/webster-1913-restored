@@ -1,0 +1,51 @@
+The pages of Webster's International Dictionary (printed in 1898), read by GLM-OCR
+
+This is the raw output of an OCR model. It was not proofread or corrected. The project webster-1913-restored used it to find places
+and mistakes; nothing in its dictionary was filled in from this text. For a text to read, take webster-1913.txt from there:
+
+  https://github.com/7shi/webster-1913-restored
+
+The scan is by the Internet Archive:
+
+  https://archive.org/details/webstersinternat00port
+
+The files
+
+glm-ocr-pages/ has 20,172 text files (UTF-8), 12 for each of 1,681 page images: the main part of the dictionary, from A to Z,
+without the front matter and the appendices. The three columns of a page were each cut into four pieces, between two lines of print.
+The name of a file says what was read:
+
+  0459-3-1.txt
+  |    | |
+  |    | piece in the column, 1 to 4 from the top
+  |    column, 1 to 3 from the left
+  page image, 0118 to 1798
+
+The number of the image is that of the scan, counted from 0, and not the printed page number. Image 0459 is the printed page 342:
+
+  https://archive.org/download/webstersinternat00port/page/n459.jpg
+
+An entry can go on in the next piece, column or page. The pieces themselves are not included.
+
+How it was made
+
+The images were taken from the PDF of the scan at 350 dpi in gray, and read with GLM-OCR on Ollama in December 2026.
+The scripts are in the tag v0.1.0 of the repository: scripts/ocr.sh, and cut_pages in src/webster_1913/scan.py.
+
+  https://huggingface.co/zai-org/GLM-OCR
+
+What to expect
+
+- The definitions are mostly good. In a trial of 20 pages only 74% of the Greek words were right, and the marks of the
+  pronunciations (accents, macrons, breves) are unreliable.
+- In three files the model repeated itself, and the rest of the piece is missing: 0595-3-4, 0935-3-2, 1154-3-4.
+- Ten files have the character U+FFFD in place of something that was lost.
+- Some files have markup that is not in the print, such as LaTeX, Markdown or HTML tables.
+- Some pages of the scan are stained or torn, and their text is wrong or incomplete: for example 0934 to 0936, 1208, 1209,
+  1268, 1269, 1344 and 1345.
+- Other mistakes were not looked for systematically.
+
+License
+
+The dictionary is in the public domain in the United States. Whatever rights there may be in this text are given up under CC0 1.0
+(see LICENSE). GLM-OCR itself is not included; its model is released under the MIT License.

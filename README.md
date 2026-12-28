@@ -217,7 +217,8 @@ between the printings are possible.
 ## How it was made
 
 These are the steps of v0.1.0. Their scripts and tables are not here any more, but in the tag [v0.1.0](../../tree/v0.1.0).
-GLM-OCR read the whole pages, but nothing was filled in from its text: it served to find places and mistakes.
+GLM-OCR read the whole pages, but nothing was filled in from its text: it served to find places and mistakes. The text is in a
+[release of its own](../../releases/tag/glm-ocr-pages), as the model wrote it; see [what it has](GLM-OCR.txt).
 
 1. **Compare the editions.** Project Gutenberg has the dictionary as a single file, #29765, which is the base here, and in parts,
    #660 to #670. The first has lost the Greek, often with the English around it. The second has the English, and
