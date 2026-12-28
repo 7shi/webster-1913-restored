@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- In the repository `RELEASE.txt` is in `docs/` again. In the zip files nothing changes.
+- In the repository `RELEASE.txt` is in `docs/` again. In the zip files its place is the same.
+- `RELEASE.txt` and the README call the sign of `a+ e+ i+ o+ u+` an up tack (`⊥`, U+1DF5), not a macron.
 
 ## [0.3.0] - 2026-12-28
 

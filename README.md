@@ -185,7 +185,7 @@ They are as printed, and so is what they leave out: a bracket often has only the
 
 | Sign | Meaning |
 | :--- | :--- |
-| `a+ e+ i+ o+ u+` | A macron with a short upright on it, as in *senate*, *event* |
+| `a+ e+ i+ o+ u+` | A vowel with an up tack above (`⊥`, U+1DF5), as in *senate*, *event* |
 | `_a_ _e_` | A vowel in italics, as in *final*, *recent* |
 | `"` and `` ` `` | The heavy and the light accent, after the syllable |
 | `'` | A vowel that is hardly heard, as in *evil* `(ē"v'l)` |
